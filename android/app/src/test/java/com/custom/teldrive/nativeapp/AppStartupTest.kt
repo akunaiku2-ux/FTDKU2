@@ -139,6 +139,8 @@ class AppStartupTest {
         }
     }
 
+}
+
 /**
  * Robolectric cannot emulate the hardware-backed AndroidKeyStore, so the vault
  * is replaced with a reversible in-memory stand-in. Real sealing is covered by

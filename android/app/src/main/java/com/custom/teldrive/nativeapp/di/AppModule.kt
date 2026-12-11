@@ -16,7 +16,7 @@ import com.custom.teldrive.nativeapp.ui.settings.BotPoolViewModel
 import com.custom.teldrive.nativeapp.ui.settings.SettingsViewModel
 import com.custom.teldrive.nativeapp.ui.transfers.TransfersViewModel
 import org.koin.android.ext.koin.androidContext
-import org.koin.androidx.viewmodel.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
