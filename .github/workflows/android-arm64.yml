@@ -29,7 +29,19 @@ jobs:
         run: go mod tidy
 
       - name: Go unit tests (Layer 1)
-        run: go test ./...
+        run: |
+          set -euo pipefail
+          if ! go test ./... > /tmp/gotest.log 2>&1; then
+            tail -120 /tmp/gotest.log
+            echo "::group::annotated failures"
+            grep -E "^(--- FAIL|FAIL|# |--- PASS: .*(BOT|DNS|Config))" /tmp/gotest.log \
+              | head -30 | sed 's/^/::error::go-test /' || true
+            grep -A 20 -- "--- FAIL" /tmp/gotest.log | head -120 \
+              | sed 's/^/::error::/' | sed -E 's/::error::.{400,}/::error::&/' || true
+            echo "::endgroup::"
+            exit 1
+          fi
+          tail -5 /tmp/gotest.log
 
       - name: Go vet
         run: go vet ./internal/androidmode/... ./cmd/...
