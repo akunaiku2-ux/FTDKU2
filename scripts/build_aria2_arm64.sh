@@ -11,7 +11,7 @@
 # autoconf/automake/libtool/pkg-config/gettext, make, curl.
 #
 # Usage: scripts/build_aria2_arm64.sh [output-path]
-set -euo pipefail
+set -Eeuo pipefail
 
 # Surface the exact failing command as a CI annotation so build breaks are
 # diagnosable without downloading logs.
@@ -41,6 +41,9 @@ export AR="llvm-ar"
 export RANLIB="llvm-ranlib"
 export STRIP="llvm-strip"
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig:$PREFIX/lib64/pkgconfig"
+
+stage() { printf "== %s (+%ss since start)\n" "$*" "$(( SECONDS - START ))"; }
+START=SECONDS
 
 mkdir -p "$WORK" "$PREFIX" "$(dirname "$OUTPUT")"
 
@@ -85,6 +88,7 @@ if [ -n "$missing" ]; then
 fi
 
 echo "==> [1/5] sources (SHA256-verified)"
+stage "==> [1/5] sources (SHA256-verified)"
 fetch "https://codeload.github.com/aria2/aria2/tar.gz/refs/tags/release-1.37.0" \
   "$WORK/aria2-1.37.0.tar.gz" \
   "9104878396cc30441976afdd3af9331ec51306fabf92fb82724c3b8fa7d72932"
@@ -124,6 +128,7 @@ extract "$WORK/openssl-3.5.9.tar.gz" openssl
 extract "$WORK/aria2-1.37.0.tar.gz" aria2
 
 echo "==> [2/5] zlib (static)"
+stage "==> [2/5] zlib (static)"
 if [ ! -f "$PREFIX/lib/libz.a" ]; then
   (
     cd "$WORK/zlib"
@@ -135,6 +140,7 @@ if [ ! -f "$PREFIX/lib/libz.a" ]; then
 fi
 
 echo "==> [3/5] expat (static, CMake + NDK toolchain)"
+stage "==> [3/5] expat (static, CMake + NDK toolchain)"
 if [ ! -f "$PREFIX/lib/libexpat.a" ] && [ ! -f "$PREFIX/lib64/libexpat.a" ]; then
   cmake -S "$WORK/expat" -B "$WORK/expat/build" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
@@ -147,6 +153,7 @@ if [ ! -f "$PREFIX/lib/libexpat.a" ] && [ ! -f "$PREFIX/lib64/libexpat.a" ]; the
 fi
 
 echo "==> [4/5] OpenSSL (static)"
+stage "==> [4/5] OpenSSL (static)"
 if [ ! -f "$PREFIX/lib/libssl.a" ] && [ ! -f "$PREFIX/lib64/libssl.a" ]; then
   (
     cd "$WORK/openssl"
@@ -159,6 +166,7 @@ if [ ! -f "$PREFIX/lib/libssl.a" ] && [ ! -f "$PREFIX/lib64/libssl.a" ]; then
 fi
 
 echo "==> [5/5] aria2 (static, no GUI deps)"
+stage "==> [5/5] aria2 (static, no GUI deps)"
 if [ ! -f "$WORK/aria2/src/aria2c" ]; then
   (
     cd "$WORK/aria2"
@@ -192,6 +200,7 @@ cp "$WORK/aria2/src/aria2c" "$OUTPUT"
 "$STRIP" --strip-unneeded "$OUTPUT" || true
 
 echo "==> verifying"
+stage "==> verifying"
 file "$OUTPUT" || true
 readelf -h "$OUTPUT" | grep -E "Machine|Type" || true
 readelf -d "$OUTPUT" | grep NEEDED || echo "(no dynamic dependencies beyond bionic)"
