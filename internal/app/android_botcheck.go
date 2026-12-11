@@ -116,13 +116,13 @@ func (t *botSessionTransport) CheckChannel(ctx context.Context, token string, bo
 		check.Member = true
 		switch record := participant.GetParticipant().(type) {
 		case *tg.ChannelParticipantCreator:
+			_ = record
 			check.Admin = true
 			check.CanUpload = true
 		case *tg.ChannelParticipantAdmin:
 			check.Admin = true
 			check.CanUpload = record.GetAdminRights().GetPostMessages() || record.GetAdminRights().GetUploadDocuments()
 		default:
-			_ = record
 			check.Admin = false
 			check.CanUpload = false
 		}

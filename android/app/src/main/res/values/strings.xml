@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Teldrive</string>
+    <string name="notification_channel_engine">Engine</string>
+    <string name="notification_channel_transfers">Transfers</string>
+    <string name="notification_channel_backup">Auto Backup</string>
+</resources>

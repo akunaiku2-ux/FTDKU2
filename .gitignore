@@ -12,3 +12,6 @@ bin/
 coverage.out
 .slim/deepwork/
 ui/.tanstack/
+build/
+media3/
+android/app/schemas/**/*.json.tmp
