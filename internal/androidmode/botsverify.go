@@ -165,6 +165,17 @@ func (v *BotVerifier) Verify(ctx context.Context, token string, channelIDs []int
 		identity.ID = botID
 		result.Bot = &identity
 	}
+	// Cooldowns are recorded against the resolved bot identity (upload
+	// rotation keys them that way); check it too when it differs from the
+	// parsed token id.
+	if identity.ID != botID {
+		if remaining := v.CooldownRemaining(identity.ID); remaining > 0 {
+			result.Status = BotCooldown
+			result.RetryAfter = int(remaining.Seconds()) + 1
+			result.Detail = "FLOOD_WAIT cooldown active"
+			return result
+		}
+	}
 	if len(channelIDs) == 0 {
 		result.Status = BotAdminReady
 		result.Detail = "no channels requested; token verified"
