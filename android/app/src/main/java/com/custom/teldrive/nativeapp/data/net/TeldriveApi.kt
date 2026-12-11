@@ -138,7 +138,12 @@ class TeldriveApi(
 
     /** Streaming/download URL for Media3/pdf/image viewers. */
     fun contentUrl(fileId: String, fileName: String? = null): String {
-        val builder = base.newBuilder().addPathSegments("api/v1/files", fileId, "content")
+        val builder = base.newBuilder()
+            .addPathSegment("api")
+            .addPathSegment("v1")
+            .addPathSegment("files")
+            .addPathSegment(fileId)
+            .addPathSegment("content")
         fileName?.takeIf { it.isNotBlank() }?.let { builder.addPathSegment(it) }
         return builder.build().toString()
     }
@@ -253,6 +258,8 @@ class TeldriveApi(
             .header("Content-Type", "application/json")
             .build()
     }
+
+    private fun execute(request: Request): Response = http.newCall(request).execute()
 
     private fun buildGet(url: HttpUrl): Request =
         authorized(Request.Builder().url(url)).header("Accept", "application/json").build()

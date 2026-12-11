@@ -132,9 +132,11 @@ jobs:
           set -uo pipefail
           if ! bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; then
             echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
-            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/unit-tests.log | head -30 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/unit-tests.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
-            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::unit /' | head -40
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=unit failures::${escaped}"
             echo "::endgroup::"
             exit 1
           fi
@@ -144,9 +146,11 @@ jobs:
           set -uo pipefail
           if ! bash ./gradlew :app:lintDebug --stacktrace 2>&1 | tee /tmp/lint.log; then
             echo "::group::Lint debug (Layer 4) failures"
-            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/lint.log | head -30 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/lint.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/lint.log)"; fi
-            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::lint /' | head -40
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=lint failures::${escaped}"
             echo "::endgroup::"
             exit 1
           fi
@@ -156,9 +160,11 @@ jobs:
           set -uo pipefail
           if ! bash ./gradlew :app:assembleDebug -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-dbg.log; then
             echo "::group::Assemble debug APK (Layer 5) failures"
-            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/asm-dbg.log | head -30 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/asm-dbg.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-dbg.log)"; fi
-            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::asm /' | head -40
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=asm failures::${escaped}"
             echo "::endgroup::"
             exit 1
           fi
@@ -168,9 +174,11 @@ jobs:
           set -uo pipefail
           if ! bash ./gradlew :app:assembleRelease -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-rel.log; then
             echo "::group::Assemble release APK (R8 minification) failures"
-            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/asm-rel.log | head -30 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/asm-rel.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-rel.log)"; fi
-            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::asm /' | head -40
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=asm failures::${escaped}"
             echo "::endgroup::"
             exit 1
           fi
