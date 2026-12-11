@@ -56,8 +56,9 @@ fetch() {
 }
 
 echo "==> [0/5] toolchain preflight"
+# `autoreconf` needs libtoolize (not the `libtool` driver) and autopoint.
 missing=""
-for tool in autoreconf automake libtool pkg-config gettext autopoint make cmake curl; do
+for tool in autoreconf automake libtoolize pkg-config gettext autopoint make cmake curl; do
   command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
@@ -66,8 +67,8 @@ if [ -n "$missing" ]; then
     SUDO=""
     if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
     $SUDO apt-get update -qq || echo "warn: apt-get update failed, using preinstalled tools"
-    $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-      autoconf automake libtool pkg-config gettext make cmake curl >/dev/null \
+    $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      autoconf automake libtool libtool-bin pkg-config gettext po4a make cmake curl \
       || echo "warn: apt-get install failed, using preinstalled tools"
   fi
   still_missing=""
