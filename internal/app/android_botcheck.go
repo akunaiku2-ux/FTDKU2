@@ -105,7 +105,10 @@ func (t *botSessionTransport) CheckChannel(ctx context.Context, token string, bo
 			// Not visible to the bot ⇒ not in channel; not a hard failure.
 			return nil
 		}
-		participant, err := api.ChannelsGetParticipant(ctx, inputChannel, &tg.InputUserSelf{})
+		participant, err := api.ChannelsGetParticipant(ctx, &tg.ChannelsGetParticipantRequest{
+			Channel:     inputChannel,
+			Participant: tg.InputUserSelf{},
+		})
 		if err != nil {
 			message := strings.ToUpper(err.Error())
 			if strings.Contains(message, "NOT_PARTICIPANT") || strings.Contains(message, "PARTICIPANT_NOT") {
@@ -121,7 +124,8 @@ func (t *botSessionTransport) CheckChannel(ctx context.Context, token string, bo
 			check.CanUpload = true
 		case *tg.ChannelParticipantAdmin:
 			check.Admin = true
-			check.CanUpload = record.GetAdminRights().GetPostMessages() || record.GetAdminRights().GetUploadDocuments()
+			rights := record.GetAdminRights()
+			check.CanUpload = rights.PostMessages
 		default:
 			check.Admin = false
 			check.CanUpload = false
