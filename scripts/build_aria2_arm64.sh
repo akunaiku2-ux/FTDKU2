@@ -13,6 +13,10 @@
 # Usage: scripts/build_aria2_arm64.sh [output-path]
 set -euo pipefail
 
+# Surface the exact failing command as a CI annotation so build breaks are
+# diagnosable without downloading logs.
+trap 'code=$?; echo "ERROR: ${BASH_SOURCE[0]}:${LINENO}: command failed (exit $code): ${BASH_COMMAND}" >&2; echo "::error file=scripts/build_aria2_arm64.sh,line=${LINENO}::aria2 build failed (exit ${code}): ${BASH_COMMAND}" >&2' ERR
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT="${1:-$REPO_ROOT/android/app/src/main/jniLibs/arm64-v8a/libaria2c.so}"
 WORK="${ARIA2_BUILD_DIR:-$REPO_ROOT/build/aria2-arm64}"

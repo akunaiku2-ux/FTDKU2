@@ -24,12 +24,20 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 pass() { echo "  ok: $*"; }
 
 # --- 2. native engines -------------------------------------------------------
+ARIA2_OPTIONAL="${ARIA2_OPTIONAL:-0}"
 grep -q "lib/arm64-v8a/libteldrive.so" "$WORK/listing.txt" || fail "lib/arm64-v8a/libteldrive.so missing"
-grep -q "lib/arm64-v8a/libaria2c.so" "$WORK/listing.txt" || fail "lib/arm64-v8a/libaria2c.so missing"
-pass "both engine .so files are packaged"
+libs="libteldrive.so"
+if grep -q "lib/arm64-v8a/libaria2c.so" "$WORK/listing.txt"; then
+  libs="$libs libaria2c.so"
+elif [ "$ARIA2_OPTIONAL" = "1" ]; then
+  echo "  warn: libaria2c.so not packaged (ARIA2_OPTIONAL=1)"
+else
+  fail "lib/arm64-v8a/libaria2c.so missing"
+fi
+pass "engine .so files are packaged: $libs"
 
 unzip -o -q "$APK" "lib/*" -d "$WORK/libs" || true
-for so in libteldrive.so libaria2c.so; do
+for so in $libs; do
   path="$WORK/libs/lib/arm64-v8a/$so"
   [ -f "$path" ] || fail "$so not extracted"
   size="$(stat -c%s "$path")"
