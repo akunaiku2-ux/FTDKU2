@@ -1,0 +1,20 @@
+
+# ---- Teldrive Native Suite additions ----
+# Compiled native engines (built & cached by GitHub Actions, never committed)
+android/app/src/main/jniLibs/arm64-v8a/*.so
+**/libteldrive.so
+**/libaria2c.so
+
+# Android/Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Local agent scratch
+/tmp/
