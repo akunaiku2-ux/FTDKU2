@@ -86,7 +86,14 @@ jobs:
 
       - name: Build libaria2c.so (arm64-v8a)
         if: steps.aria2-cache.outputs.cache-hit != 'true'
-        run: ./scripts/build_aria2_arm64.sh
+        run: |
+          set -euo pipefail
+          if ! ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
+            echo "::group::aria2 build tail"
+            tail -60 /tmp/aria2-build.log | sed 's/^/::error::aria2 /'
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: Build FFmpeg Media3 decoder (mavenLocal)
         uses: ./.github/actions/build-ffmpeg-decoder
@@ -105,16 +112,44 @@ jobs:
           echo "hygiene checks passed"
 
       - name: Android unit + Robolectric + Compose tests (Layers 2-3)
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          set -euo pipefail
+          if ! ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; then
+            echo "::group::unit test failures"
+            grep -E "^e: |error: |FAILED|Test.*>.*FAILED|Caused by" /tmp/unit-tests.log               | head -40 | sed 's/^/::error::unit /' || tail -40 /tmp/unit-tests.log | sed 's/^/::error::unit /'
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: Lint debug (Layer 4)
-        run: ./gradlew :app:lintDebug --stacktrace
+        run: |
+          set -euo pipefail
+          if ! ./gradlew :app:lintDebug --stacktrace 2>&1 | tee /tmp/lint.log; then
+            echo "::group::lint failures"
+            grep -E "Error:|error:|FAILED" /tmp/lint.log | head -30 | sed 's/^/::error::lint /' || true
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: Assemble debug APK (Layer 5)
-        run: ./gradlew :app:assembleDebug -PwithFfmpegDecoder --stacktrace
+        run: |
+          set -euo pipefail
+          if ! ./gradlew :app:assembleDebug -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-dbg.log; then
+            echo "::group::Assemble debug APK (Layer 5) failures"
+            grep -E "^e: |error: |FAILED" /tmp/asm-dbg.log | head -30 | sed 's/^/::error::asm /' || tail -30 /tmp/asm-dbg.log | sed 's/^/::error::asm /'
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: Assemble release APK (R8 minification)
-        run: ./gradlew :app:assembleRelease -PwithFfmpegDecoder --stacktrace
+        run: |
+          set -euo pipefail
+          if ! ./gradlew :app:assembleRelease -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-rel.log; then
+            echo "::group::Assemble release APK (R8 minification) failures"
+            grep -E "^e: |error: |FAILED" /tmp/asm-rel.log | head -30 | sed 's/^/::error::asm /' || tail -30 /tmp/asm-rel.log | sed 's/^/::error::asm /'
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: Locate APKs
         id: apks
