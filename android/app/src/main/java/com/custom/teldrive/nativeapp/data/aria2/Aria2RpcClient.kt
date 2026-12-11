@@ -67,7 +67,7 @@ class Aria2RpcClient(
 ) {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-    suspend fun version(): Aria2Version = call("aria2.getVersion", emptyList())
+    suspend fun version(): Aria2Version = call("aria2.getVersion", buildJsonArray { })
 
     suspend fun addUri(
         uris: List<String>,

@@ -3,6 +3,7 @@ package com.custom.teldrive.nativeapp.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -139,7 +140,7 @@ fun AccountPill(profile: WorkspaceProfile?, onClick: () -> Unit) {
 }
 
 @Composable
-fun SettingsCard(title: String, content: @Composable Column.() -> Unit) {
+fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().testTag("settings_card_$title")) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)

@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -189,8 +190,8 @@ fun promptBiometric(activity: FragmentActivity, onUnlocked: () -> Unit) {
         .setTitle("Teldrive locked")
         .setSubtitle("Authenticate to open your workspace")
         .setAllowedAuthenticators(
-            BiometricPrompt.Authenticators.BIOMETRIC_STRONG or
-                BiometricPrompt.Authenticators.DEVICE_CREDENTIAL
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
         )
         .build()
     prompt.authenticate(info)

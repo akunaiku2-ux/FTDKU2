@@ -101,7 +101,7 @@ open class ProcessController(
             return@withContext false
         }
         val killed = runCatching {
-            android.os.Process.sendSignal(pid, android.os.Process.SIGNAL_TERM)
+            android.os.Process.sendSignal(pid, android.system.OsConstants.SIGTERM)
             true
         }.getOrDefault(false)
         if (killed) {
