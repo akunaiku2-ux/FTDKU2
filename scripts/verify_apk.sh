@@ -113,9 +113,18 @@ if [ "$SKIP_AAPT" != "--skip-aapt" ] && command -v aapt2 >/dev/null 2>&1; then
   echo "$BADGING" | grep -q "package: name='com.custom.teldrive.nativeapp'" \
     || fail "unexpected applicationId: $(echo "$BADGING" | grep 'package: name=')"
   pass "applicationId == com.custom.teldrive.nativeapp"
-  echo "$BADGING" | grep -q "extractNativeLibs='true'" \
-    || { echo "$BADGING" | grep -o "application-info[^>]*" || true; fail "extractNativeLibs != true"; }
-  pass "extractNativeLibs=true"
+  # aapt2 badging no longer prints extractNativeLibs, so read the manifest
+  # attribute directly from the binary XML tree (boolean true == 0xffffffff).
+  MANIFEST_TREE="$(aapt2 dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null || true)"
+  EXTRACT_LINE="$(echo "$MANIFEST_TREE" | grep -i "extractNativeLibs" | head -1)"
+  if echo "$EXTRACT_LINE" | grep -qE "0xffffffff|extractNativeLibs.*=[[:space:]]*true"; then
+    pass "extractNativeLibs=true"
+  elif [ -z "$EXTRACT_LINE" ] && echo "$BADGING" | grep -q "extractNativeLibs='true'"; then
+    pass "extractNativeLibs=true (badging)"
+  else
+    echo "  manifest: ${EXTRACT_LINE:-<extractNativeLibs not present>}" >&2
+    fail "extractNativeLibs != true (engine .so must be executable from disk)"
+  fi
 else
   # Fallback: binary XML grep of the manifest entry.
   if unzip -p "$APK" AndroidManifest.xml | grep -a -q "com.custom.teldrive.nativeapp"; then

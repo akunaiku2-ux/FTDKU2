@@ -58,7 +58,7 @@ fetch() {
 echo "==> [0/5] toolchain preflight"
 # `autoreconf` needs libtoolize (not the `libtool` driver) and autopoint.
 missing=""
-for tool in autoreconf automake libtoolize pkg-config gettext autopoint make cmake curl; do
+for tool in autoreconf automake libtoolize pkg-config make cmake curl; do
   command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
@@ -68,8 +68,11 @@ if [ -n "$missing" ]; then
     if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
     $SUDO apt-get update -qq || echo "warn: apt-get update failed, using preinstalled tools"
     $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-      autoconf automake libtool libtool-bin pkg-config gettext po4a make cmake curl \
+      autoconf automake libtool libtool-bin pkg-config gettext make cmake curl \
       || echo "warn: apt-get install failed, using preinstalled tools"
+    # autopoint ships in gettext on most distros but not all; it is optional.
+    $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends autopoint \
+      >/dev/null 2>&1 || true
   fi
   still_missing=""
   for tool in $missing; do
@@ -160,6 +163,17 @@ if [ ! -f "$WORK/aria2/src/aria2c" ]; then
   (
     cd "$WORK/aria2"
     if [ ! -f configure ]; then
+      if ! command -v autopoint >/dev/null 2>&1; then
+        # autopoint bootstraps gettext's po/ machinery for configure. The
+        # Android daemon is built with --disable-nls, so drop i18n from the
+        # build system instead of pulling autopoint in.
+        echo "-- autopoint missing: stripping gettext/i18n from aria2 build files"
+        sed -i -E 's/^([[:space:]]*)(AM_GNU_GETTEXT|AM_ICONV)/dnl \1\2/' configure.ac
+        sed -i -E '/po\/Makefile.in/d' configure.ac
+        sed -i -E 's/^(SUBDIRS[[:space:]]*=[[:space:]]*.*)[[:space:]]+po\b/\1/' Makefile.am
+        sed -i -E '/^[[:space:]]*po[[:space:]]*\\?$/d' Makefile.am
+        rm -rf po
+      fi
       autoreconf -i
     fi
     ./configure --host=aarch64-linux-android --build="$(gcc -dumpmachine 2>/dev/null || echo x86_64-pc-linux-gnu)" \
