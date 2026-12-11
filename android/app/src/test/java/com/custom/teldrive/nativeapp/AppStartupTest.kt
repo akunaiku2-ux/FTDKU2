@@ -106,7 +106,7 @@ class AppStartupTest {
             .build()
         try {
             val repository = WorkspaceRepository(
-                it.workspaceProfileDao(),
+                db.workspaceProfileDao(),
                 com.custom.teldrive.nativeapp.crypto.SecretsVault()
             )
             val profile = com.custom.teldrive.nativeapp.data.config.WorkspaceProfile(
