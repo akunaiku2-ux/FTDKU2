@@ -107,7 +107,7 @@ func (t *botSessionTransport) CheckChannel(ctx context.Context, token string, bo
 		}
 		participant, err := api.ChannelsGetParticipant(ctx, &tg.ChannelsGetParticipantRequest{
 			Channel:     inputChannel,
-			Participant: tg.InputUserSelf{},
+			Participant: &tg.InputUserSelf{},
 		})
 		if err != nil {
 			message := strings.ToUpper(err.Error())
