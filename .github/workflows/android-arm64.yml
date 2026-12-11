@@ -129,44 +129,52 @@ jobs:
 
       - name: Android unit + Robolectric + Compose tests (Layers 2-3)
         run: |
-          set -euo pipefail
-          if ! ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; then
-            echo "::group::unit test failures"
-            grep -E "^e: |error: |FAILED|Test.*>.*FAILED|Caused by" /tmp/unit-tests.log               | head -40 | sed 's/^/::error::unit /' || tail -40 /tmp/unit-tests.log | sed 's/^/::error::unit /'
+          set -uo pipefail
+          if ! bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; then
+            echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
+            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/unit-tests.log | head -30 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
+            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::unit /' | head -40
             echo "::endgroup::"
             exit 1
           fi
-
+        working-directory: android
       - name: Lint debug (Layer 4)
         run: |
-          set -euo pipefail
-          if ! ./gradlew :app:lintDebug --stacktrace 2>&1 | tee /tmp/lint.log; then
-            echo "::group::lint failures"
-            grep -E "Error:|error:|FAILED" /tmp/lint.log | head -30 | sed 's/^/::error::lint /' || true
+          set -uo pipefail
+          if ! bash ./gradlew :app:lintDebug --stacktrace 2>&1 | tee /tmp/lint.log; then
+            echo "::group::Lint debug (Layer 4) failures"
+            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/lint.log | head -30 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/lint.log)"; fi
+            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::lint /' | head -40
             echo "::endgroup::"
             exit 1
           fi
-
+        working-directory: android
       - name: Assemble debug APK (Layer 5)
         run: |
-          set -euo pipefail
-          if ! ./gradlew :app:assembleDebug -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-dbg.log; then
+          set -uo pipefail
+          if ! bash ./gradlew :app:assembleDebug -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-dbg.log; then
             echo "::group::Assemble debug APK (Layer 5) failures"
-            grep -E "^e: |error: |FAILED" /tmp/asm-dbg.log | head -30 | sed 's/^/::error::asm /' || tail -30 /tmp/asm-dbg.log | sed 's/^/::error::asm /'
+            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/asm-dbg.log | head -30 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-dbg.log)"; fi
+            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::asm /' | head -40
             echo "::endgroup::"
             exit 1
           fi
-
+        working-directory: android
       - name: Assemble release APK (R8 minification)
         run: |
-          set -euo pipefail
-          if ! ./gradlew :app:assembleRelease -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-rel.log; then
+          set -uo pipefail
+          if ! bash ./gradlew :app:assembleRelease -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-rel.log; then
             echo "::group::Assemble release APK (R8 minification) failures"
-            grep -E "^e: |error: |FAILED" /tmp/asm-rel.log | head -30 | sed 's/^/::error::asm /' || tail -30 /tmp/asm-rel.log | sed 's/^/::error::asm /'
+            hits="$(grep -nE "^(e: |error: |FAILED|Caused by:|[A-Za-z0-9_.]+\.kt:[0-9]+:[0-9]+: )|Unresolved reference|Type mismatch|error:" /tmp/asm-rel.log | head -30 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-rel.log)"; fi
+            printf '%s\n' "$hits" | cut -c1-900 | sed 's/^/::error::asm /' | head -40
             echo "::endgroup::"
             exit 1
           fi
-
+        working-directory: android
       - name: Locate APKs
         id: apks
         run: |
