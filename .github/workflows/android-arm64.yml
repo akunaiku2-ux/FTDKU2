@@ -96,8 +96,12 @@ jobs:
           if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
             # One annotation carries the whole tail: GitHub keeps only the first
             # ten annotations per step, so individual lines would be lost.
-            tail -n 100 /tmp/aria2-build.log | cut -c1-400 \
-              | awk '{printf "%s%%0A", $0}' > /tmp/aria2-escaped.txt
+            {
+              echo "--- key errors ---"
+              grep -n -iE "cmake error|error:|fatal|not found|no such file|failed|undefined reference|configure: " /tmp/aria2-build.log | head -25 || true
+              echo "--- last 30 lines ---"
+              tail -30 /tmp/aria2-build.log
+            } | cut -c1-400 | awk '{printf "%s%%0A", $0}' > /tmp/aria2-escaped.txt
             echo "::error title=libaria2c.so build failed::$(cat /tmp/aria2-escaped.txt)"
             exit 0
           fi
