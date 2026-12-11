@@ -51,7 +51,7 @@ class AppStartupTest {
                         .build()
                 }
                 single { get<TeldriveDb>().workspaceProfileDao() }
-                single { com.custom.teldrive.nativeapp.crypto.SecretsVault() }
+                single<com.custom.teldrive.nativeapp.crypto.SecretBox> { FakeSecretsVault() }
                 single { WorkspaceRepository(get(), get()) }
                 single { TeldriveEngineCoordinator() }
             })
@@ -146,7 +146,7 @@ class AppStartupTest {
  * is replaced with a reversible in-memory stand-in. Real sealing is covered by
  * KeystoreManager's own device behaviour, not by unit tests.
  */
-private class FakeSecretsVault : com.custom.teldrive.nativeapp.crypto.SecretsVault() {
+private class FakeSecretsVault : com.custom.teldrive.nativeapp.crypto.SecretBox {
     private val prefix = "test-sealed:"
 
     override fun sealSecret(value: String): String = prefix + value

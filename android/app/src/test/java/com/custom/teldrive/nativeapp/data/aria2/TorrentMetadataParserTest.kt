@@ -59,7 +59,7 @@ class TorrentMetadataParserTest {
         assertEquals(1024L, meta.totalBytes)
         assertEquals(1, meta.files.size)
         assertEquals("ubuntu.iso", meta.files[0].path)
-        assertEquals(1L, meta.files[0].index)
+        assertEquals(1, meta.files[0].index)
     }
 
     @Test

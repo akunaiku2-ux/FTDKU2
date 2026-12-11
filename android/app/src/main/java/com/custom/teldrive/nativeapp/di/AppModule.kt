@@ -3,6 +3,7 @@ package com.custom.teldrive.nativeapp.di
 import androidx.room.Room
 import com.custom.teldrive.nativeapp.core.DefaultDispatcherProvider
 import com.custom.teldrive.nativeapp.core.DispatcherProvider
+import com.custom.teldrive.nativeapp.crypto.SecretBox
 import com.custom.teldrive.nativeapp.crypto.SecretsVault
 import com.custom.teldrive.nativeapp.data.local.TeldriveDb
 import com.custom.teldrive.nativeapp.data.net.TeldriveApi
@@ -28,6 +29,7 @@ val appModule = module {
     single<DispatcherProvider> { DefaultDispatcherProvider }
 
     single<SecretsVault> { SecretsVault() }
+    single<SecretBox> { get<SecretsVault>() }
 
     single<TeldriveDb> {
         Room.databaseBuilder(androidContext(), TeldriveDb::class.java, TeldriveDb.NAME)

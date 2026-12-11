@@ -1,6 +1,6 @@
 package com.custom.teldrive.nativeapp.data.repo
 
-import com.custom.teldrive.nativeapp.crypto.SecretsVault
+import com.custom.teldrive.nativeapp.crypto.SecretBox
 import com.custom.teldrive.nativeapp.data.config.WorkspaceProfile
 import com.custom.teldrive.nativeapp.data.local.AuthState
 import com.custom.teldrive.nativeapp.data.local.WorkspaceProfileDao
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
  */
 class WorkspaceRepository(
     private val dao: WorkspaceProfileDao,
-    private val vault: SecretsVault
+    private val vault: SecretBox
 ) {
 
     fun observeProfiles(): Flow<List<WorkspaceProfile>> =

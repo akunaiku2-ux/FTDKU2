@@ -16,7 +16,11 @@ import javax.crypto.spec.GCMParameterSpec
  */
 class KeystoreManager(private val keyAlias: String = DEFAULT_ALIAS) {
 
-    private val keyStore: KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+    // Lazy: constructing the manager must never touch the AndroidKeyStore, so
+    // DI graphs and unit tests can build it on hosts without a TEE.
+    private val keyStore: KeyStore by lazy {
+        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+    }
 
     private fun secretKey(): SecretKey {
         (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.let {
