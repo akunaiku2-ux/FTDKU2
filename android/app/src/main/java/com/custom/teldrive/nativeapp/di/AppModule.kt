@@ -28,6 +28,7 @@ val appModule = module {
 
     single<DispatcherProvider> { DefaultDispatcherProvider }
 
+    single { com.custom.teldrive.nativeapp.data.prefs.AppPreferences(androidContext()) }
     single<SecretsVault> { SecretsVault() }
     single<SecretBox> { get<SecretsVault>() }
 

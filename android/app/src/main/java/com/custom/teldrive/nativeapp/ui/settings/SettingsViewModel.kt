@@ -3,6 +3,7 @@ package com.custom.teldrive.nativeapp.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.custom.teldrive.nativeapp.data.config.WorkspaceProfile
+import com.custom.teldrive.nativeapp.data.prefs.AppPreferences
 import com.custom.teldrive.nativeapp.data.repo.WorkspaceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,7 +12,8 @@ import kotlinx.coroutines.launch
 
 /** Settings: teldrive tuning + Android app preferences (grouped M3 cards). */
 class SettingsViewModel(
-    private val repository: WorkspaceRepository
+    private val repository: WorkspaceRepository,
+    private val preferences: AppPreferences
 ) : ViewModel() {
 
     data class SettingsUiState(
@@ -28,6 +30,16 @@ class SettingsViewModel(
     val ui: StateFlow<SettingsUiState> = _ui.asStateFlow()
 
     init {
+        // Durable app preferences: biometric lock / FLAG_SECURE survive restarts.
+        viewModelScope.launch {
+            preferences.flow.collect { prefs ->
+                _ui.value = _ui.value.copy(
+                    biometricLock = prefs.biometricLock,
+                    flagSecure = prefs.flagSecure,
+                    autoBackupEnabled = prefs.autoBackup
+                )
+            }
+        }
         viewModelScope.launch {
             repository.observeProfiles().collect { profiles ->
                 val active = profiles.firstOrNull()
@@ -43,10 +55,12 @@ class SettingsViewModel(
 
     fun setBiometricLock(enabled: Boolean) {
         _ui.value = _ui.value.copy(biometricLock = enabled)
+        viewModelScope.launch { preferences.setBiometricLock(enabled) }
     }
 
     fun setFlagSecure(enabled: Boolean) {
         _ui.value = _ui.value.copy(flagSecure = enabled)
+        viewModelScope.launch { preferences.setFlagSecure(enabled) }
     }
 
     fun setLanSharing(enabled: Boolean) {
@@ -66,6 +80,7 @@ class SettingsViewModel(
 
     fun setAutoBackup(enabled: Boolean) {
         _ui.value = _ui.value.copy(autoBackupEnabled = enabled)
+        viewModelScope.launch { preferences.setAutoBackup(enabled) }
     }
 
     private fun persistProfile(transform: (WorkspaceProfile) -> WorkspaceProfile) {

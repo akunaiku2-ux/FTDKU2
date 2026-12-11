@@ -97,9 +97,9 @@ Artifacts produced by every green run: `Teldrive-Native-arm64-v8a-debug`,
    `Admin Ready`), then upload one small file and download it again. Only after that
    point the workspace at your production database.
 
-The Android client never runs DDL/DML against your database: all device state lives
-in Room + Encrypted DataStore, and the engine uses the same REST surface as the web
-client (`openapi/teldrive.openapi.yaml` is unchanged).
+The Android client never runs DDL/DML against your database: device state lives in
+Room, credentials are sealed with the AndroidKeyStore, and non-secret toggles sit in
+DataStore. The engine uses the same REST surface as the web client (`openapi/teldrive.openapi.yaml` is unchanged).
 
 ## Server-side notes
 

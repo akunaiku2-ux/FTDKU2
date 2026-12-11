@@ -19,6 +19,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,7 +34,8 @@ import com.custom.teldrive.nativeapp.ui.files.FilesScreen
 import com.custom.teldrive.nativeapp.ui.gallery.GalleryScreen
 import com.custom.teldrive.nativeapp.ui.home.HomeScreen
 import com.custom.teldrive.nativeapp.ui.settings.SettingsScreen
-import com.custom.teldrive.nativeapp.ui.theme.TeldriveTheme
+import com.custom.teldrive.nativeapp.ui.settings.SettingsViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import com.custom.teldrive.nativeapp.ui.transfers.TransfersScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -57,9 +60,24 @@ class MainActivity : FragmentActivity() {
             TeldriveTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     var unlocked by rememberSaveable { mutableStateOf(false) }
-                    var secure by rememberSaveable { mutableStateOf(false) }
-                    if (secure) {
-                        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+                    // FLAG_SECURE and the biometric gate are user preferences, so
+                    // they are read from the durable settings store instead of a
+                    // transient remember{} that resets on every cold start.
+                    val settings: SettingsViewModel = koinViewModel()
+                    val settingsState by settings.ui.collectAsState()
+                    val secure = settingsState.flagSecure
+                    LaunchedEffect(secure) {
+                        if (secure) {
+                            window.setFlags(
+                                WindowManager.LayoutParams.FLAG_SECURE,
+                                WindowManager.LayoutParams.FLAG_SECURE
+                            )
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                    }
+                    LaunchedEffect(settingsState.biometricLock) {
+                        if (!settingsState.biometricLock) unlocked = true
                     }
                     when {
                         !unlocked -> BiometricGate(
@@ -68,7 +86,7 @@ class MainActivity : FragmentActivity() {
                         )
                         else -> AppShell(
                             secure = secure,
-                            onSecureChanged = { secure = it }
+                            onSecureChanged = { settings.setFlagSecure(it) }
                         )
                     }
                 }
