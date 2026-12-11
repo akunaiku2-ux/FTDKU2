@@ -51,6 +51,25 @@ fetch() {
   echo "$sha256  $dest" | sha256sum -c -
 }
 
+echo "==> [0/5] toolchain preflight"
+missing=""
+for tool in autoreconf automake libtool pkg-config gettext autopoint make cmake curl; do
+  command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+done
+if [ -n "$missing" ]; then
+  echo "-- installing missing build tools:$missing"
+  if command -v apt-get >/dev/null 2>&1; then
+    SUDO=""
+    if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
+    $SUDO apt-get update -qq
+    $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+      autoconf automake libtool pkg-config gettext make cmake curl >/dev/null
+  else
+    echo "ERROR: missing build tools:$missing" >&2
+    exit 1
+  fi
+fi
+
 echo "==> [1/5] sources (SHA256-verified)"
 fetch "https://codeload.github.com/aria2/aria2/tar.gz/refs/tags/release-1.37.0" \
   "$WORK/aria2-1.37.0.tar.gz" \
@@ -65,10 +84,30 @@ fetch "https://codeload.github.com/libexpat/libexpat/tar.gz/refs/tags/R_2_6_4" \
   "$WORK/expat-2.6.4.tar.gz" \
   "372b18f6527d162fa9658f1c74d22a37429b82d822f5a1e1fc7e00f6045a06a2"
 
-[ -d "$WORK/zlib" ] || { tar -xzf "$WORK/zlib-1.3.2.tar.gz" -C "$WORK"; mv "$WORK/zlib-1.3.2" "$WORK/zlib"; }
-[ -d "$WORK/expat" ] || { tar -xzf "$WORK/expat-2.6.4.tar.gz" -C "$WORK"; mv "$WORK/libexpat-expat-R_2_6_4" "$WORK/expat"; }
-[ -d "$WORK/openssl" ] || { tar -xzf "$WORK/openssl-3.5.9.tar.gz" -C "$WORK"; mv "$WORK"/*openssl-openssl-3.5.9* "$WORK/openssl" 2>/dev/null || mv "$WORK/openssl-openssl-3.5.9" "$WORK/openssl"; }
-[ -d "$WORK/aria2" ] || { tar -xzf "$WORK/aria2-1.37.0.tar.gz" -C "$WORK"; mv "$WORK/aria2-release-1.37.0" "$WORK/aria2"; }
+# GitHub codeload tarballs nest everything under a single "<name>-<tag>" dir
+# whose exact spelling varies per project, so detect it instead of guessing.
+extract() {
+  local archive="$1" destdir="$2" top
+  if [ -d "$WORK/$destdir" ]; then
+    echo "-- $destdir already extracted"
+    return 0
+  fi
+  top="$(tar -tzf "$archive" | head -n1 | cut -d/ -f1)"
+  if [ -z "$top" ]; then
+    echo "ERROR: cannot determine top-level dir of $archive" >&2
+    return 1
+  fi
+  tar -xzf "$archive" -C "$WORK"
+  if [ "$top" != "$destdir" ]; then
+    rm -rf "${WORK:?}/$destdir"
+    mv "$WORK/$top" "$WORK/$destdir"
+  fi
+  echo "-- extracted $destdir (from $top)"
+}
+extract "$WORK/zlib-1.3.2.tar.gz" zlib
+extract "$WORK/expat-2.6.4.tar.gz" expat
+extract "$WORK/openssl-3.5.9.tar.gz" openssl
+extract "$WORK/aria2-1.37.0.tar.gz" aria2
 
 echo "==> [2/5] zlib (static)"
 if [ ! -f "$PREFIX/lib/libz.a" ]; then
@@ -97,9 +136,10 @@ echo "==> [4/5] OpenSSL (static)"
 if [ ! -f "$PREFIX/lib/libssl.a" ] && [ ! -f "$PREFIX/lib64/libssl.a" ]; then
   (
     cd "$WORK/openssl"
-    ./Configure android-arm64 no-shared no-tests no-ui-console no-comp \
-      no-docs no-module --prefix="$PREFIX" --openssldir="$PREFIX/ssl"
-    make -j"$(nproc)"
+    ANDROID_NDK_ROOT="$NDK" ANDROID_NDK_HOME="$NDK" \
+      ./Configure android-arm64 no-shared no-tests no-module no-comp \
+      --prefix="$PREFIX" --openssldir="$PREFIX/ssl"
+    make -j"$(nproc)" build_sw
     make install_sw
   )
 fi
@@ -111,13 +151,11 @@ if [ ! -f "$WORK/aria2/src/aria2c" ]; then
     if [ ! -f configure ]; then
       autoreconf -i
     fi
-    LIBDIR_FLAG=""
-    [ -d "$PREFIX/lib64" ] && LIBDIR_FLAG="--with-libz=$PREFIX"
     ./configure --host=aarch64-linux-android --build="$(gcc -dumpmachine 2>/dev/null || echo x86_64-pc-linux-gnu)" \
       --prefix="$PREFIX" --enable-static --disable-shared --disable-nls \
       --without-libxml2 --with-libexpat --with-libz="$PREFIX" --with-openssl="$PREFIX" \
       --without-gnutls --without-libgcrypt --without-libssh2 --without-sqlite3 \
-      --without-libuv --without-libcares $LIBDIR_FLAG \
+      --without-libuv --without-libcares \
       CFLAGS="-O2 -fPIC" CXXFLAGS="-O2 -fPIC -D__ANDROID_API__=${API_LEVEL}" \
       LDFLAGS="-static-libstdc++ -L$PREFIX/lib -L$PREFIX/lib64"
     make -j"$(nproc)"
@@ -132,7 +170,7 @@ echo "==> verifying"
 file "$OUTPUT" || true
 readelf -h "$OUTPUT" | grep -E "Machine|Type" || true
 readelf -d "$OUTPUT" | grep NEEDED || echo "(no dynamic dependencies beyond bionic)"
-if readelf -h "$OUTPUT" | grep -qv AArch64; then
+if ! readelf -h "$OUTPUT" | grep -q AArch64; then
   echo "ERROR: output is not an AArch64 ELF" >&2
   exit 1
 fi

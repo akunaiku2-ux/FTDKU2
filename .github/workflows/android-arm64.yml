@@ -89,8 +89,9 @@ jobs:
         run: |
           set -euo pipefail
           if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
-            echo "::group::aria2 build tail"
-            tail -60 /tmp/aria2-build.log | sed 's/^/::error::aria2 /'
+            echo "::group::aria2 build failures"
+            { grep -nE "ERROR|error:|mv: |No such file|FAILED|undefined reference|configure: |not found" /tmp/aria2-build.log | head -25
+              echo "--- last 15 lines ---"; tail -15 /tmp/aria2-build.log; } | sed 's/^/::error::aria2 /'
             echo "::endgroup::"
             exit 1
           fi
