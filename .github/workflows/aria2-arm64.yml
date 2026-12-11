@@ -46,10 +46,11 @@ jobs:
           path: |
             build/aria2-arm64
             android/app/src/main/jniLibs/arm64-v8a/libaria2c.so
-          key: aria2-arm64-${{ hashFiles('scripts/build_aria2_arm64.sh') }}
+          key: aria2-arm64-v2-${{ hashFiles('scripts/build_aria2_arm64.sh') }}
 
+      # Always build: the cache only warms intermediate artifacts, and a partial
+      # tree from a failed run must never masquerade as a finished build.
       - name: Build libaria2c.so
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           set -uo pipefail
           if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2.log; then

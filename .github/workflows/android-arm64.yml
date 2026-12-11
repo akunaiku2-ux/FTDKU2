@@ -82,14 +82,13 @@ jobs:
           path: |
             build/aria2-arm64
             android/app/src/main/jniLibs/arm64-v8a/libaria2c.so
-          key: aria2-arm64-${{ hashFiles('scripts/build_aria2_arm64.sh') }}
+          key: aria2-arm64-v2-${{ hashFiles('scripts/build_aria2_arm64.sh') }}
 
       # Native aria2 is vendored from source; while it is being stabilised the
       # failure is reported as a warning so the Kotlin/test/APK pipeline keeps
       # validating. Release packaging re-checks the binary in verify_apk.sh.
       - name: Build libaria2c.so (arm64-v8a)
         id: aria2
-        if: steps.aria2-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
           set -uo pipefail
