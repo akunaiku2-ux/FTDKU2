@@ -144,14 +144,20 @@ fi
 echo "==> [3/5] expat (static, CMake + NDK toolchain)"
 stage "==> [3/5] expat (static, CMake + NDK toolchain)"
 if [ ! -f "$PREFIX/lib/libexpat.a" ] && [ ! -f "$PREFIX/lib64/libexpat.a" ]; then
-  cmake -S "$WORK/expat" -B "$WORK/expat/build" \
+  # libexpat keeps its CMake project one level down (repo root -> expat/).
+  EXPAT_SRC="$WORK/expat"
+  if [ ! -f "$EXPAT_SRC/CMakeLists.txt" ] && [ -f "$EXPAT_SRC/expat/CMakeLists.txt" ]; then
+    EXPAT_SRC="$EXPAT_SRC/expat"
+  fi
+  echo "-- expat source: $EXPAT_SRC"
+  cmake -S "$EXPAT_SRC" -B "$WORK/expat-build" \
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM="android-${API_LEVEL}" \
     -DEXPAT_SHARED_LIBS=OFF -DEXPAT_BUILD_TOOLS=OFF \
     -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TESTS=OFF \
     -DEXPAT_BUILD_DOCS=OFF -DCMAKE_INSTALL_PREFIX="$PREFIX" \
     -DCMAKE_BUILD_TYPE=Release
-  cmake --build "$WORK/expat/build" -j"$(nproc)" --target install
+  cmake --build "$WORK/expat-build" -j"$(nproc)" --target install
 fi
 
 echo "==> [4/5] OpenSSL (static)"
