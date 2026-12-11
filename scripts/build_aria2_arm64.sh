@@ -110,7 +110,9 @@ extract() {
     echo "-- $destdir already extracted"
     return 0
   fi
-  top="$(tar -tzf "$archive" | head -n1 | cut -d/ -f1)"
+  # `head` closes the pipe early, so `tar` dies with SIGPIPE; with pipefail that
+  # would abort the whole script, hence the explicit `|| true`.
+  top="$(tar -tzf "$archive" 2>/dev/null | head -n1 | cut -d/ -f1 || true)"
   if [ -z "$top" ]; then
     echo "ERROR: cannot determine top-level dir of $archive" >&2
     return 1
