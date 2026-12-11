@@ -107,7 +107,7 @@ class AppStartupTest {
         try {
             val repository = WorkspaceRepository(
                 db.workspaceProfileDao(),
-                com.custom.teldrive.nativeapp.crypto.SecretsVault()
+                FakeSecretsVault()
             )
             val profile = com.custom.teldrive.nativeapp.data.config.WorkspaceProfile(
                 profileId = "wp-test",
@@ -138,4 +138,23 @@ class AppStartupTest {
             db.close()
         }
     }
+
+/**
+ * Robolectric cannot emulate the hardware-backed AndroidKeyStore, so the vault
+ * is replaced with a reversible in-memory stand-in. Real sealing is covered by
+ * KeystoreManager's own device behaviour, not by unit tests.
+ */
+private class FakeSecretsVault : com.custom.teldrive.nativeapp.crypto.SecretsVault() {
+    private val prefix = "test-sealed:"
+
+    override fun sealSecret(value: String): String = prefix + value
+
+    override fun openSecret(sealed: String): String = sealed.removePrefix(prefix)
+
+    override fun sealUrl(value: String): String = prefix + value
+
+    override fun openUrl(sealed: String): String = sealed.removePrefix(prefix)
+
+    override fun openSecretOrEmpty(sealed: String): String =
+        if (sealed.isEmpty()) "" else sealed.removePrefix(prefix)
 }

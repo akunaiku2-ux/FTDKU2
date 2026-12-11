@@ -132,7 +132,7 @@ jobs:
           set -uo pipefail
           if ! bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; then
             echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/unit-tests.log | head -80 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/unit-tests.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
             # GitHub caps annotations at 10 per step, so fold everything into one.
             escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
