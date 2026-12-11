@@ -47,7 +47,7 @@ jobs:
         run: go vet ./internal/androidmode/... ./cmd/...
 
       - name: Build libteldrive.so (android/arm64)
-        run: ./scripts/build_teldrive_android.sh build/native/libteldrive.so
+        run: bash ./scripts/build_teldrive_android.sh build/native/libteldrive.so
 
       - uses: actions/upload-artifact@v7
         with:
@@ -88,7 +88,7 @@ jobs:
         if: steps.aria2-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          if ! ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
+          if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
             echo "::group::aria2 build tail"
             tail -60 /tmp/aria2-build.log | sed 's/^/::error::aria2 /'
             echo "::endgroup::"
@@ -166,8 +166,8 @@ jobs:
           set -euo pipefail
           AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)"
           export PATH="$(dirname "$AAPT"):$PATH"
-          ./scripts/verify_apk.sh "${{ steps.apks.outputs.debug }}"
-          ./scripts/verify_apk.sh "${{ steps.apks.outputs.release }}"
+          bash ./scripts/verify_apk.sh "${{ steps.apks.outputs.debug }}"
+          bash ./scripts/verify_apk.sh "${{ steps.apks.outputs.release }}"
           echo "== debug listing =="
           unzip -l "${{ steps.apks.outputs.debug }}" | grep -E "lib/|classes" || true
           echo "== release listing =="
