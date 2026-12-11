@@ -1,9 +1,12 @@
 name: Android arm64-v8a CI
 
 on:
+  # Branch work is validated through the pull request; only main pushes build
+  # directly, so a commit never burns two identical 14-minute runs.
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -117,6 +120,12 @@ jobs:
             echo "::warning::libaria2c.so missing — debug APK builds without the bundled aria2 daemon"
           fi
 
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-jars-${{ hashFiles('android/gradle/libs.versions.toml', 'android/app/src/test/resources/robolectric.properties') }}
+
       - name: Build FFmpeg Media3 decoder (mavenLocal)
         uses: ./.github/actions/build-ffmpeg-decoder
 
@@ -136,7 +145,11 @@ jobs:
       - name: Android unit + Robolectric + Compose tests (Layers 2-3)
         run: |
           set -uo pipefail
-          if ! bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; then
+          run_tests() { bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; }
+          if ! run_tests; then
+            echo "::warning::unit tests failed, retrying once (guards against transient Robolectric artifact downloads)"
+            sleep 10
+            if run_tests; then echo "retry passed"; else
             echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
             hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/unit-tests.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
@@ -145,6 +158,7 @@ jobs:
             echo "::error title=unit failures::${escaped}"
             echo "::endgroup::"
             exit 1
+            fi
           fi
         working-directory: android
       - name: Lint debug (Layer 4)
