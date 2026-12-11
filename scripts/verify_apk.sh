@@ -20,7 +20,7 @@ trap 'rm -rf "$WORK"' EXIT
 echo "==> verifying $APK"
 unzip -l "$APK" > "$WORK/listing.txt"
 
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() { echo "FAIL: $*" >&2; echo "::error file=scripts/verify_apk.sh::APK verification failed: $*" >&2; exit 1; }
 pass() { echo "  ok: $*"; }
 
 # --- 2. native engines -------------------------------------------------------

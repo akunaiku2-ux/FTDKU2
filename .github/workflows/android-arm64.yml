@@ -94,8 +94,11 @@ jobs:
         run: |
           set -uo pipefail
           if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
-            echo "::warning::libaria2c.so build failed; see annotations below"
-            grep -nE "ERROR:|error:|FAILED|undefined reference|configure: error|No such file" /tmp/aria2-build.log | head -8 || true
+            # One annotation carries the whole tail: GitHub keeps only the first
+            # ten annotations per step, so individual lines would be lost.
+            tail -n 100 /tmp/aria2-build.log | cut -c1-400 \
+              | awk '{printf "%s%%0A", $0}' > /tmp/aria2-escaped.txt
+            echo "::error title=libaria2c.so build failed::$(cat /tmp/aria2-escaped.txt)"
             exit 0
           fi
 

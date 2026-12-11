@@ -65,11 +65,17 @@ if [ -n "$missing" ]; then
   if command -v apt-get >/dev/null 2>&1; then
     SUDO=""
     if [ "$(id -u)" != "0" ]; then SUDO="sudo"; fi
-    $SUDO apt-get update -qq
+    $SUDO apt-get update -qq || echo "warn: apt-get update failed, using preinstalled tools"
     $SUDO DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-      autoconf automake libtool pkg-config gettext make cmake curl >/dev/null
-  else
-    echo "ERROR: missing build tools:$missing" >&2
+      autoconf automake libtool pkg-config gettext make cmake curl >/dev/null \
+      || echo "warn: apt-get install failed, using preinstalled tools"
+  fi
+  still_missing=""
+  for tool in $missing; do
+    command -v "$tool" >/dev/null 2>&1 || still_missing="$still_missing $tool"
+  done
+  if [ -n "$still_missing" ]; then
+    echo "ERROR: build tools unavailable:$still_missing" >&2
     exit 1
   fi
 fi
