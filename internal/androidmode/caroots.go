@@ -12,11 +12,11 @@ import (
 // devices; on desktop it simply does not exist and is skipped.
 const systemCADir = "/system/etc/security/cacerts"
 
-// Import of the curated fallback roots keeps TLS verification working for
-// *.neon.tech (Neon PostgreSQL) and Telegram endpoints even on Android images
-// with an empty or missing system store. The package registers its roots into
-// the crypto/x509 system pool on first use.
-importFallbackRoots()
+// The curated fallback roots (golang.org/x/crypto/x509roots/fallback) are
+// blank-imported in caroots_fallback.go; they register into the crypto/x509
+// system pool at init, keeping TLS verification working for *.neon.tech (Neon
+// PostgreSQL) and Telegram endpoints even on Android images with an empty or
+// missing system store.
 
 // SetupCARoots appends any readable system CAs to the process certificate pool
 // and returns how many extra certificates were loaded. The embedded fallback
