@@ -121,8 +121,8 @@ jobs:
           ! grep -rn --include='*.kt' --include='*.java' -E 'android\.webkit\.WebView|WebViewClient|WebChromeClient' android/app/src || (echo "WebView reference found" && exit 1)
           echo "-- zero GlobalScope"
           ! grep -rn --include='*.kt' 'GlobalScope' android/app/src || (echo "GlobalScope found" && exit 1)
-          echo "-- zero destructive SQL in migrations"
-          ! grep -rniE 'DROP[[:space:]]+TABLE|TRUNCATE[[:space:]]' db/migrations || (echo "destructive SQL found" && exit 1)
+          echo "-- zero destructive SQL in up migrations (Neon data protection)"
+          bash ./scripts/check_no_destructive_sql.sh db/migrations
           echo "-- zero obvious secrets"
           ! grep -rn --include='*.kt' --include='*.go' -E 'api_hash\s*=\s*"[0-9a-f]{32}"|BEGIN [A-Z ]*PRIVATE KEY' android/app/src internal || (echo "secret found" && exit 1)
           echo "hygiene checks passed"
