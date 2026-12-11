@@ -97,7 +97,7 @@ jobs:
             # ten annotations per step, so individual lines would be lost.
             {
               echo "--- key errors ---"
-              grep -n -iE "cmake error|error:|fatal|not found|no such file|failed|undefined reference|configure: " /tmp/aria2-build.log | head -25 || true
+              grep -n -iE "cmake error|error:|fatal|not found|no such file|failed|undefined reference|configure: |OpenSSL:|SSL:|pkg-config|expat:|zlib:" /tmp/aria2-build.log | head -25 || true
               echo "--- last 30 lines ---"
               tail -30 /tmp/aria2-build.log
             } | cut -c1-400 | awk '{printf "%s%%0A", $0}' > /tmp/aria2-escaped.txt

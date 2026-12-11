@@ -174,6 +174,16 @@ if [ ! -f "$PREFIX/lib/libssl.a" ] && [ ! -f "$PREFIX/lib64/libssl.a" ]; then
 fi
 
 echo "==> [5/5] aria2 (static, no GUI deps)"
+# Supply dependency flags directly: cross pkg-config often refuses to inspect a
+# target sysroot, and PKG_CHECK_MODULES honours these env vars verbatim.
+export OPENSSL_CFLAGS="-I$PREFIX/include"
+export OPENSSL_LIBS="-L$PREFIX/lib -L$PREFIX/lib64 -lssl -lcrypto"
+export ZLIB_CFLAGS="-I$PREFIX/include"
+export ZLIB_LIBS="-L$PREFIX/lib -L$PREFIX/lib64 -lz"
+export EXPAT_CFLAGS="-I$PREFIX/include"
+export EXPAT_LIBS="-L$PREFIX/lib -L$PREFIX/lib64 -lexpat"
+export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig:$PREFIX/lib64/pkgconfig"
+echo "-- pre-set OPENSSL/ZLIB/EXPAT flags (pkg-config bypass)"
 stage "==> [5/5] aria2 (static, no GUI deps)"
 if [ ! -f "$WORK/aria2/src/aria2c" ]; then
   (
@@ -194,7 +204,7 @@ if [ ! -f "$WORK/aria2/src/aria2c" ]; then
     fi
     ./configure --host=aarch64-linux-android --build="$(gcc -dumpmachine 2>/dev/null || echo x86_64-pc-linux-gnu)" \
       --prefix="$PREFIX" --enable-static --disable-shared --disable-nls \
-      --without-libxml2 --with-libexpat --with-libz="$PREFIX" --with-openssl="$PREFIX" \
+      --without-libxml2 --with-libexpat --with-libz --with-openssl \
       --without-gnutls --without-libgcrypt --without-libssh2 --without-sqlite3 \
       --without-libuv --without-libcares \
       CFLAGS="-O2 -fPIC" CXXFLAGS="-O2 -fPIC -D__ANDROID_API__=${API_LEVEL}" \
