@@ -202,6 +202,12 @@ if [ ! -f "$WORK/aria2/src/aria2c" ]; then
       fi
       autoreconf -i
     fi
+    # With gettext removed (no autopoint) the intl placeholders would survive
+    # into the generated Makefiles and break linking; blank them out.
+    find . -name 'Makefile.in' -print0 2>/dev/null | xargs -0 -r sed -i \
+      -e 's/@LTLIBINTL@//g' -e 's/@LIBINTL@//g' -e 's/@INTLLIBS@//g' \
+      -e 's/@LTLIBICONV@//g' -e 's/@LIBICONV@//g' -e 's/@INTL_MACOSX_LIBS@//g' \
+      -e 's/@POSUB@//g' 
     ./configure --host=aarch64-linux-android --build="$(gcc -dumpmachine 2>/dev/null || echo x86_64-pc-linux-gnu)" \
       --prefix="$PREFIX" --enable-static --disable-shared --disable-nls \
       --without-libxml2 --with-libexpat --with-libz --with-openssl \
