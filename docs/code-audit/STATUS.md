@@ -1,0 +1,35 @@
+# STATUS — memori lintas sesi
+
+Baca file ini lebih dulu, lalu `FINDINGS.md`, `DECISIONS_NEEDED.md`, `METRICS.md`.
+
+## Ringkas
+
+| Fase | Isi | Status |
+|---|---|---|
+| A. Orientasi | `ORIENTATION.md` (arsitektur, alat, jangan-sentuh, area berisiko) | ✅ selesai |
+| B. Baseline | Baseline hijau run [48908158268](https://github.com/akunaiku2-ux/FTDKU2/actions/runs/48908158268) @ `effa0c1`; metrik diukur (`METRICS.md`) | ✅ selesai |
+| C. Deteksi | `scripts/audit/audit_scan.py` (stdlib) + `pygount`/`lizard`/`jscpd`; hasil di `FINDINGS.md` | ✅ selesai |
+| D. Triase | `FINDINGS.md` (A/B/C/D) + `DECISIONS_NEEDED.md` | ✅ selesai |
+| E. Eksekusi | PR tema: (1) dokumentasi audit, (2) perampingan mekanis, (3) penyambungan fitur, (4) pagar ratchet | 🔄 berjalan |
+| F. Verifikasi & pagar | audit workflow + baseline ratchet + aturan "Kode Ramping" | ⏳ belum |
+
+## Parameter yang berlaku
+
+- AGRESIVITAS **S** (seimbang), izin ubah API publik: **tidak**, batas PR ±400 baris berubah.
+- Lingkup: kode milik proyek saja (lihat `ORIENTATION.md` §1, §6).
+
+## PR per tema (diperbarui setiap tema selesai)
+
+| # | Tema | Status |
+|---|---|---|
+| 1 | `docs: audit baseline` (ORIENTATION/METRICS/FINDINGS/DECISIONS/STATUS + `scripts/audit/audit_scan.py`) | sedang dibuka |
+| 2 | `refactor: hapus kode & impor mati (A-1..A-15)` | belum |
+| 3 | `fix: sambungkan viewer, login, biometric, SpeedDial, hapus per-entri (B-1..B-5)` | belum |
+| 4 | `ci: pagar ratchet audit + aturan Kode Ramping` | belum |
+
+## Catatan lingkungan
+
+- Sandbox audit hanya punya Python 3.11 + Node; **tidak ada** Go/JDK/Gradle. Semua verifikasi kompilasi dilakukan
+  lewat GitHub Actions (satu-satunya sumber kebenaran "hijau").
+- Artefak CI tidak dapat diunduh dari sandbox; ukuran artefak dibaca dari API GitHub.
+- Angka "sesudah" di `METRICS.md` diisi ulang setiap tema digabung (jangan menebak).
