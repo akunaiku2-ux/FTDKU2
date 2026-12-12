@@ -2,37 +2,46 @@ package com.custom.teldrive.nativeapp.ui.files
 
 import com.custom.teldrive.nativeapp.data.net.FileEntry
 import com.custom.teldrive.nativeapp.data.net.TeldriveApi
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Pure-logic checks for the files list state machine (no Android needed). */
-@OptIn(ExperimentalCoroutinesApi::class)
+/**
+ * Files list state machine. The view-model talks to the engine through
+ * Dispatchers.IO, so the tests give it a real background Main dispatcher and
+ * wait for the observable outcome instead of faking the scheduler.
+ */
 class FilesViewModelTest {
 
     private lateinit var server: MockWebServer
+    private lateinit var mainDispatcher: java.util.concurrent.ExecutorService
 
     @Before
     fun setUp() {
         server = MockWebServer().also { it.start() }
+        mainDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor()
+        Dispatchers.setMain(mainDispatcher.asCoroutineDispatcher())
     }
 
     @After
     fun tearDown() {
-        runCatching { server.shutdown() }
         Dispatchers.resetMain()
+        mainDispatcher.shutdownNow()
+        runCatching { server.shutdown() }
     }
 
     private fun entry(id: String, name: String, folder: Boolean = false) = FileEntry(
@@ -52,9 +61,12 @@ class FilesViewModelTest {
 
     private fun viewModel() = FilesViewModel(::api)
 
-    /** Bind viewModelScope's Main dispatcher to the test scheduler of [runTest]. */
-    private fun kotlinx.coroutines.test.TestScope.useMainDispatcher() {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    /** Waits for the one-shot UI message the view-model emits after an action. */
+    private fun FilesViewModel.awaitMessage(timeoutMs: Long = 5_000): String = runBlocking {
+        withTimeout(timeoutMs) {
+            while (ui.value.message == null) delay(10)
+            ui.value.message!!
+        }
     }
 
     @Test
@@ -74,59 +86,62 @@ class FilesViewModelTest {
     }
 
     @Test
-    fun `delete acts on the tapped entry only, never the multi-select set`() = runTest {
-        useMainDispatcher()
+    fun `delete acts on the tapped entry only, never the multi-select set`() {
         server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
         val vm = viewModel()
         vm.toggleSelection("keep-a")
         vm.toggleSelection("keep-b")
 
         vm.deleteEntry(entry("tapped", "report.pdf"))
-        advanceUntilIdle()
+        val message = vm.awaitMessage()
 
-        val request = server.takeRequest()
+        val recorded = server.takeRequest(5, TimeUnit.SECONDS)
+        assertNotNull("engine request should reach the server", recorded)
+        val request = recorded!!
         assertEquals("/api/v1/files/bulk/trash", request.path)
         val body = request.body.readUtf8()
         assertTrue("body should reference the tapped id: $body", body.contains("\"tapped\""))
         assertFalse("selection must never be trashed here: $body", body.contains("keep-a"))
-        assertTrue(vm.ui.value.message!!.contains("report.pdf"))
+        assertTrue("message should name the entry: $message", message.contains("report.pdf"))
     }
 
     @Test
-    fun `create folder posts the trimmed name under the current parent`() = runTest {
-        useMainDispatcher()
-        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+    fun `create folder posts the trimmed name under the current parent`() {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"id":"new-1","name":"New Folder","kind":"folder"}"""
+            )
+        )
         val vm = viewModel()
         vm.openFolder(entry("parent-1", "Docs", folder = true))
 
         vm.createFolder("  New Folder  ")
-        advanceUntilIdle()
+        vm.awaitMessage()
 
-        val request = server.takeRequest()
+        val recorded = server.takeRequest(5, TimeUnit.SECONDS)
+        assertNotNull(recorded)
+        val request = recorded!!
         assertEquals("/api/v1/folders", request.path)
         val body = request.body.readUtf8()
         assertTrue(body.contains("\"New Folder\""))
-        assertTrue(body.contains("parent-1"))
+        assertTrue("folder must be created inside the open folder: $body", body.contains("parent-1"))
     }
 
     @Test
-    fun `blank folder names are ignored without touching the network`() = runTest {
-        useMainDispatcher()
+    fun `blank folder names are ignored without touching the network`() {
         val vm = viewModel()
         vm.createFolder("   ")
-        advanceUntilIdle()
         assertEquals(0, server.requestCount)
         assertEquals(null, vm.ui.value.message)
     }
 
     @Test
-    fun `download url without a running engine reports instead of dropping input`() = runTest {
-        useMainDispatcher()
+    fun `download url without a running engine reports instead of dropping input`() {
         val vm = viewModel()
         vm.addDownloadUrl("magnet:?xt=urn:btih:abc")
-        advanceUntilIdle()
+        val message = vm.awaitMessage()
         assertEquals(0, server.requestCount)
-        assertTrue(vm.ui.value.message!!.contains("engine"))
+        assertTrue("message should mention the engine: $message", message.contains("engine"))
     }
 
     @Test
