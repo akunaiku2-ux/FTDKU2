@@ -53,7 +53,7 @@ C-1 dipertahankan · C-2, D-1, D-2, D-3 terbuka.
 
 | ID | Lokasi | Temuan | Bukti | Tindakan |
 |---|---|---|---|---|
-| D-1 | `.github/workflows/*.yml` | semua `uses:` memakai tag (`@v7`), bukan SHA penuh | pembacaan file | usulan pin SHA ke DECISIONS_NEEDED D-1 (menyentuh semua workflow) |
+| D-1 ✅ | `.github/workflows/*.yml` | semua `uses:` memakai tag (`@v7`), bukan SHA penuh | 17 pemakaian di 3 workflow | **dipin ke commit SHA** + komentar versi (`# v7`); SHA diverifikasi lewat `git ls-remote refs/tags/vX^{}` dan API commit | tag tidak bisa digeser diam-diam |
 | D-2 | `.github/workflows/android-arm64.yml` | langkah-langkah Gradle berulang identik (retry → grep → fold annotation) | pembacaan file | disatukan dengan C-1 |
 | D-3 | tidak ada | `detekt`/`ktlint`/`staticcheck`/`govulncheck` belum dipasang | `command -v` di sandbox & isi workflow | usulan pagar tambahan → DECISIONS_NEEDED D-3 |
 | D-4 | `docs/teldrive-native.md` | klaim "multi-account workspaces … login native" benar di kode, tetapi **tidak dapat dicapai** dari UI (B-2) | bukti B-2 | perbaiki kode (B-2), bukan menghapus dokumen |
