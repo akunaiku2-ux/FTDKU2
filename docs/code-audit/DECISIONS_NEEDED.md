@@ -72,7 +72,10 @@ merupakan bagian dari mandat produk awal* (fitur yang memang diminta untuk berfu
 - **Pertanyaan**: pilih (1)/(2)/(3)? Bila (1), apakah `jwtSecret`/`encryptionKey` dibangkitkan aplikasi atau
   diminta dari pengguna?
 
-## D-1. Pin semua GitHub Action ke SHA penuh
+## D-1. ~~Pin semua GitHub Action ke SHA penuh~~ — **sudah dikerjakan (PR #9)**
+
+> Atas instruksi "lanjutkan", opsi (1) dieksekusi: 17 `uses:` dipin ke commit SHA dengan komentar versi.
+> Verifikasi: `git ls-remote <repo> refs/tags/<tag>^{}` + `gh api repos/<repo>/commits/<sha>`.
 
 - **Konteks**: `.github/workflows/*.yml` memakai tag (`actions/checkout@v7`, `setup-java@v6`, `setup-go@v6`,
   `setup-gradle@v5`, `cache@v6`, `upload-artifact@v7`, `download-artifact@v7`). Praktik aman = SHA commit penuh.
