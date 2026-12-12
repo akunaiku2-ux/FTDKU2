@@ -47,7 +47,7 @@ C-1 dipertahankan · C-2, D-1, D-2, D-3 terbuka.
 |---|---|---|---|---|
 | C-1 | `.github/workflows/android-arm64.yml` | potongan "fold log ke satu annotation" diulang 5–6× | memenuhi aturan tiga (≥3 salinan, berubah karena alasan sama) | pindahkan ke `scripts/ci/annotate_failure.sh` |
 | C-2 | `data/local/Entities.kt:34` ↔ `data/config/WorkspaceModels.kt:19` | 8+ baris field identik | ini **batas yang disengaja**: entity menyimpan blob tersegel, model domain menyimpan plaintext; menggabungkannya akan mencampur boundary keamanan | **tidak diubah** (dijelaskan di DECISIONS_NEEDED C-1) |
-| C-3 | `SecretsVault.sealUrl/openUrl` | dua metode hanya meneruskan ke `sealSecret/openSecret` | dipakai oleh repository? (`sealUrl`/`openUrl` → periksa) | lihat DECISIONS_NEEDED C-2 |
+| C-3 ✅ | `SecretsVault.sealUrl/openUrl` | dua metode hanya meneruskan ke `sealSecret/openSecret`; rujukan hanya di deklarasinya + fake test | **dihapus** (interface, impl, fake) — 10 baris, nol perilaku berubah | — |
 
 ## D. Konfigurasi, CI, dokumentasi
 
