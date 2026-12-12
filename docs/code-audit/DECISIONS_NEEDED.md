@@ -18,7 +18,10 @@ merupakan bagian dari mandat produk awal* (fitur yang memang diminta untuk berfu
 - **Rekomendasi**: **(1) biarkan**; dokumentasikan sebagai batas yang disengaja.
 - **Pertanyaan**: setuju mempertahankan dua model terpisah?
 
-## C-2. `SecretBox.sealUrl/openUrl` tidak dipakai
+## C-2. ~~`SecretBox.sealUrl/openUrl` tidak dipakai~~ — **sudah dikerjakan (PR #8)**
+
+> Atas instruksi "lanjutkan", opsi (1) dieksekusi: dua pass-through dihapus dari interface, implementasi, dan fake
+> test. Nol pemanggil, nol perilaku berubah; revert = `git revert` commit PR #8.
 
 - **Konteks**: `crypto/SecretsVault.kt:10-11,27-29` — dua metode yang hanya meneruskan ke `sealSecret/openSecret`;
   rujukan hanya di file itu sendiri dan di fake test.

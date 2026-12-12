@@ -153,10 +153,6 @@ private class FakeSecretsVault : com.custom.teldrive.nativeapp.crypto.SecretBox 
 
     override fun openSecret(sealed: String): String = sealed.removePrefix(prefix)
 
-    override fun sealUrl(value: String): String = prefix + value
-
-    override fun openUrl(sealed: String): String = sealed.removePrefix(prefix)
-
     override fun openSecretOrEmpty(sealed: String): String =
         if (sealed.isEmpty()) "" else sealed.removePrefix(prefix)
 }

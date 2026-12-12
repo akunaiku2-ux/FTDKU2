@@ -7,8 +7,6 @@ package com.custom.teldrive.nativeapp.crypto
 interface SecretBox {
     fun sealSecret(value: String): String
     fun openSecret(sealed: String): String
-    fun sealUrl(value: String): String
-    fun openUrl(sealed: String): String
 
     /** Best-effort unseal; returns empty string on tamper/corruption. */
     fun openSecretOrEmpty(sealed: String): String
@@ -23,10 +21,6 @@ open class SecretsVault(private val keystore: KeystoreManager = KeystoreManager(
     override fun sealSecret(value: String): String = keystore.sealString(value)
 
     override fun openSecret(sealed: String): String = keystore.openString(sealed)
-
-    override fun sealUrl(value: String): String = keystore.sealString(value)
-
-    override fun openUrl(sealed: String): String = keystore.openString(sealed)
 
     override fun openSecretOrEmpty(sealed: String): String =
         if (sealed.isEmpty()) "" else runCatching { keystore.openString(sealed) }.getOrDefault("")
