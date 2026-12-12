@@ -34,7 +34,7 @@ import java.io.File
  * from the engine; image/PDF/zip are fetched into the cache dir first, and text
  * is read as UTF-8. The engine is kept awake for the duration via the caller.
  */
-@androidx.media3.common.util.UnstableApi
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 @Composable
 fun FileViewerHost(
     entry: FileEntry,
