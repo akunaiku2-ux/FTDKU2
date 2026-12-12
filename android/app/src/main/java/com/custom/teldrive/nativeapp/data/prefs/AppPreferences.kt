@@ -29,7 +29,10 @@ data class AppPrefs(
     val downloadReadParallel: Int = 4
 )
 
-class AppPreferences(private val context: Context) {
+class AppPreferences(private val store: DataStore<Preferences>) {
+
+    /** Production wiring: one DataStore file per app process. */
+    constructor(context: Context) : this(context.preferencesStore)
 
     private object Keys {
         val biometricLock = booleanPreferencesKey("biometric_lock")
@@ -40,7 +43,7 @@ class AppPreferences(private val context: Context) {
         val downloadReadParallel = intPreferencesKey("download_read_parallel")
     }
 
-    val flow: Flow<AppPrefs> = context.preferencesStore.data.map { prefs ->
+    val flow: Flow<AppPrefs> = store.data.map { prefs ->
         AppPrefs(
             biometricLock = prefs[Keys.biometricLock] ?: false,
             flagSecure = prefs[Keys.flagSecure] ?: false,
@@ -52,26 +55,26 @@ class AppPreferences(private val context: Context) {
     }
 
     suspend fun setBiometricLock(enabled: Boolean) {
-        context.preferencesStore.edit { it[Keys.biometricLock] = enabled }
+        store.edit { it[Keys.biometricLock] = enabled }
     }
 
     suspend fun setFlagSecure(enabled: Boolean) {
-        context.preferencesStore.edit { it[Keys.flagSecure] = enabled }
+        store.edit { it[Keys.flagSecure] = enabled }
     }
 
     suspend fun setAutoBackup(enabled: Boolean) {
-        context.preferencesStore.edit { it[Keys.autoBackup] = enabled }
+        store.edit { it[Keys.autoBackup] = enabled }
     }
 
     suspend fun setLanSharing(enabled: Boolean) {
-        context.preferencesStore.edit { it[Keys.lanSharing] = enabled }
+        store.edit { it[Keys.lanSharing] = enabled }
     }
 
     suspend fun setUploadThreads(value: Int) {
-        context.preferencesStore.edit { it[Keys.uploadThreads] = value.coerceIn(1, 32) }
+        store.edit { it[Keys.uploadThreads] = value.coerceIn(1, 32) }
     }
 
     suspend fun setDownloadReadParallel(value: Int) {
-        context.preferencesStore.edit { it[Keys.downloadReadParallel] = value.coerceIn(1, 32) }
+        store.edit { it[Keys.downloadReadParallel] = value.coerceIn(1, 32) }
     }
 }
