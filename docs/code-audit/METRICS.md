@@ -29,27 +29,30 @@ sehingga bisa diulang. Kolom "sesudah" diisi ulang setiap tema PR digabung.
 
 `python3 scripts/audit/audit_scan.py --json report.json` @ `effa0c1`
 
-| Metrik | Sebelum (`effa0c1`) | Sesudah (final) |
-|---|---|---|
-| Berkas dalam lingkup | 95 | 96 (tambah `scripts/audit/audit_scan.py`) |
-| Baris kode | 8.771 | — |
-| Baris komentar | 682 | — |
-| Fungsi (Kotlin `fun` + Go `func`) | 351 | — |
-| Fungsi terpanjang | 108 baris — `ui/files/FilesScreen.kt:52` | — |
-| Kompleksitas tertinggi (heuristik) | 15 — `data/aria2/TorrentMetadataParser.kt:46` | — |
-| TODO/FIXME | 0 | — |
-| Log debug tersisa | 0 | — |
-| Blok kode terkomentar | 0 | — |
-| Impor tak terpakai | 8 | — |
-| Anggota `private` tak terpakai | 1 | — |
-| Blok duplikat (≥8 baris, owned) | 2 (pola field model, lihat FINDINGS C-2) | — |
-| Alias Gradle tak terpakai | 4 | — |
+| Metrik | Sebelum (`effa0c1`) | Sesudah (`1853049`) | Catatan |
+|---|---|---|---|
+| Berkas dalam lingkup | 95 | 100 | +scanner, +`ViewerRouting`, +`FileViewerHost`, +3 berkas tes |
+| Baris kode | 8.771 | 9.334 | naik **karena fitur mati disambungkan** (lihat LAPORAN §3), bukan kode tak terpakai |
+| Baris komentar | 682 | 733 | komentar penjelas pada fitur baru + dokumen Kode Ramping |
+| Fungsi (Kotlin `fun` + Go `func`) | 351 | 371 | idem |
+| Fungsi terpanjang | 108 baris — `ui/files/FilesScreen.kt` | 108 baris — `ui/files/FilesScreen.kt` | tidak bertambah walau ada UI baru |
+| Kompleksitas tertinggi (heuristik) | 15 — `data/aria2/TorrentMetadataParser.kt:46` | 15 — idem | tidak bertambah |
+| TODO/FIXME | 0 | **0** | ratchet |
+| Log debug tersisa | 0 | **0** | ratchet |
+| Blok kode terkomentar | 0 | **0** | ratchet |
+| Impor tak terpakai | 8 | **0** | ratchet |
+| Anggota `private` tak terpakai | 1 | **0** | ratchet |
+| Blok duplikat (≥8 baris, owned) | 2 | 2 | analisis: batas entity↔domain (FINDINGS C-1), sengaja dipertahankan |
+| Alias Gradle tak terpakai | 4 | **0** | — |
 
 ### Riwayat perubahan terukur
 
 | Tema | Commit | Perubahan |
 |---|---|---|
 | 2 — hapus kode mati mekanis (A-1..A-15) | `d9e67c9` | baris kode 8.771 → 8.742; fungsi 351 → 347; impor mati 8 → 0; anggota privat mati 1 → 0; alias katalog 4 → 0 (14 berkas, +1/−39) |
+| 3 — pagar ratchet | `5f69392` | +workflow 46 baris, +baseline JSON, +PANDUAN 60 baris |
+| 4 — fitur disambungkan (B-1/B-4/B-5) | `224e751` | +353/−21 di 4 berkas, +145 baris berkas baru, +11 tes |
+| 5 — biometrik nyata (B-3) | `9e1a708` | +77/−3 di `MainActivity.kt`, +4 tes |
 
 ## 3. Duplikasi (jscpd, seluruh repo)
 

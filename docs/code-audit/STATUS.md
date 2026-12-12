@@ -10,8 +10,8 @@ Baca file ini lebih dulu, lalu `FINDINGS.md`, `DECISIONS_NEEDED.md`, `METRICS.md
 | B. Baseline | Baseline hijau run [48908158268](https://github.com/akunaiku2-ux/FTDKU2/actions/runs/48908158268) @ `effa0c1`; metrik diukur (`METRICS.md`) | ✅ selesai |
 | C. Deteksi | `scripts/audit/audit_scan.py` (stdlib) + `pygount`/`lizard`/`jscpd`; hasil di `FINDINGS.md` | ✅ selesai |
 | D. Triase | `FINDINGS.md` (A/B/C/D) + `DECISIONS_NEEDED.md` | ✅ selesai |
-| E. Eksekusi | PR tema: (1) dokumentasi audit, (2) perampingan mekanis, (3) penyambungan fitur, (4) pagar ratchet | 🔄 berjalan |
-| F. Verifikasi & pagar | audit workflow + baseline ratchet + aturan "Kode Ramping" | ⏳ belum |
+| E. Eksekusi | PR tema: dokumentasi, perampingan mekanis, pagar ratchet, penyambungan fitur, perbaikan biometrik | ✅ selesai (PR #2–#6) |
+| F. Verifikasi & pagar | `code-audit.yml` + baseline ratchet + `PANDUAN.md` + laporan akhir | ✅ selesai |
 
 ## Parameter yang berlaku
 
@@ -22,11 +22,13 @@ Baca file ini lebih dulu, lalu `FINDINGS.md`, `DECISIONS_NEEDED.md`, `METRICS.md
 
 | # | Tema | Status |
 |---|---|---|
-| 1 | `docs: audit baseline` (ORIENTATION/METRICS/FINDINGS/DECISIONS/STATUS + `scripts/audit/audit_scan.py`) | **merged** PR #2 → `ad0d006` |
-| 2 | `refactor: hapus kode & impor mati (A-1..A-15)` | **merged** PR #3 → `4974324` |
+| 1 | dokumentasi baseline + `scripts/audit/audit_scan.py` | **merged** PR #2 → `ad0d006` |
+| 2 | hapus kode & impor mati (A-1..A-15) | **merged** PR #3 → `4974324` |
 | 3 | `fix: sambungkan viewer, login, biometric, SpeedDial, hapus per-entri (B-1..B-5)` | belum |
-| 3 | `ci: pagar ratchet audit + aturan Kode Ramping` | sedang dibuka |
-| 4 | `fix: sambungkan viewer, login, biometric, SpeedDial, hapus per-entri (B-1..B-5)` | belum |
+| 3 | pagar ratchet + aturan Kode Ramping | **merged** PR #4 → `a7d6d31` |
+| 4 | viewer, folder baru, unduh URL, hapus per-entri (B-1, B-4, B-5) | **merged** PR #5 → `d4ffab1` |
+| 5 | biometrik nyata (B-3) | **merged** PR #6 → `1853049` |
+| 6 | laporan akhir + pembaruan dokumen | sedang dibuka |
 
 ## Catatan lingkungan
 
