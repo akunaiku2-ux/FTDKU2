@@ -10,6 +10,7 @@ import androidx.paging.PagingState
 import androidx.paging.cachedIn
 import com.custom.teldrive.nativeapp.data.net.FileEntry
 import com.custom.teldrive.nativeapp.data.net.TeldriveApi
+import com.custom.teldrive.nativeapp.data.net.ViewerKind
 import com.custom.teldrive.nativeapp.data.net.ViewerRouting
 import com.custom.teldrive.nativeapp.service.Aria2Runtime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -156,7 +157,7 @@ class FilesViewModel(
      * media or [fetchFile]/[fetchText] for local rendering.
      */
     fun openWith(entry: FileEntry): Boolean {
-        if (ViewerRouting.kindOf(entry) == ViewerRouting.ViewerKind.UNSUPPORTED) return false
+        if (ViewerRouting.kindOf(entry) == ViewerKind.UNSUPPORTED) return false
         Aria2Runtime.notifyActivity()
         return true
     }
