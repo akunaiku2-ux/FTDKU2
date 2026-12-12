@@ -1,0 +1,81 @@
+name: Native aria2 (arm64-v8a)
+
+# Dedicated, fast loop for the bundled aria2 daemon. The main app pipeline
+# treats libaria2c.so as optional so a native-toolchain hiccup can never block
+# Kotlin/Compose validation; this workflow is the place where the native build
+# is exercised and debugged.
+on:
+  push:
+    paths:
+      - 'scripts/build_aria2_arm64.sh'
+      - '.github/workflows/aria2-arm64.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: aria2-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  aria2:
+    name: Build libaria2c.so (arm64-v8a)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Locate Android NDK on the runner
+        run: |
+          set -euo pipefail
+          ndk="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/ndk/* 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$ndk" ]; then
+            echo "::error title=NDK missing::No NDK found under ${ANDROID_HOME:-unset}; installing via sdkmanager"
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.3.13750724" >/dev/null
+            ndk="${ANDROID_HOME}/ndk/27.3.13750724"
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+          echo "using NDK: $ndk"
+
+      - name: Restore aria2 build cache
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            build/aria2-arm64
+            android/app/src/main/jniLibs/arm64-v8a/libaria2c.so
+          key: aria2-arm64-v2-${{ hashFiles('scripts/build_aria2_arm64.sh') }}
+
+      # Always build: the cache only warms intermediate artifacts, and a partial
+      # tree from a failed run must never masquerade as a finished build.
+      - name: Build libaria2c.so
+        run: |
+          set -uo pipefail
+          if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2.log; then
+            # GitHub keeps only the first ten annotations per step, so the whole
+            # tail is folded into a single annotation.
+            {
+              echo "--- key errors ---"
+              grep -n -iE "cmake error|error:|fatal|not found|no such file|failed|undefined reference|configure: |OpenSSL:|SSL:|pkg-config|expat:|zlib:" /tmp/aria2.log | head -25 || true
+              echo "--- last 30 lines ---"
+              tail -30 /tmp/aria2.log
+            } | cut -c1-400 | awk '{printf "%s%%0A", $0}' > /tmp/aria2.esc
+            echo "::error title=libaria2c.so build failed::$(cat /tmp/aria2.esc)"
+            exit 1
+          fi
+
+      - name: Report binary
+        run: |
+          set -euo pipefail
+          so="android/app/src/main/jniLibs/arm64-v8a/libaria2c.so"
+          [ -s "$so" ] || { echo "::error title=missing binary::$so not produced"; exit 1; }
+          echo "size: $(stat -c%s "$so") bytes"
+          readelf -h "$so" | grep -E "Class|Machine|Type"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libaria2c-arm64-v8a
+          path: android/app/src/main/jniLibs/arm64-v8a/libaria2c.so
+          if-no-files-found: error

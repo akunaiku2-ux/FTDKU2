@@ -1,0 +1,22 @@
+node_modules/
+.direnv/
+dist/
+test-results/
+.env
+.env.*
+coverage/
+bin/
+*.log
+.DS_Store
+
+coverage.out
+.slim/deepwork/
+ui/.tanstack/
+build/
+media3/
+android/app/schemas/**/*.json.tmp
+
+# Native engines are produced by CI or local toolchains, never committed.
+android/app/src/main/jniLibs/*/*.so
+android/app/src/main/jniLibs/*/*.a
+*.so

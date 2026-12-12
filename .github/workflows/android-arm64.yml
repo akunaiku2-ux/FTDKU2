@@ -1,0 +1,243 @@
+name: Android arm64-v8a CI
+
+on:
+  # Branch work is validated through the pull request; only main pushes build
+  # directly, so a commit never burns two identical 14-minute runs.
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go-engine:
+    name: Go tests + libteldrive.so
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Tidy modules (keeps go.sum honest)
+        run: go mod tidy
+
+      - name: Go unit tests (Layer 1)
+        run: |
+          set -euo pipefail
+          if ! go test ./... > /tmp/gotest.log 2>&1; then
+            tail -120 /tmp/gotest.log
+            echo "::group::annotated failures"
+            grep -E "^(--- FAIL|FAIL|# |--- PASS: .*(BOT|DNS|Config))" /tmp/gotest.log \
+              | head -30 | sed 's/^/::error::go-test /' || true
+            grep -A 20 -- "--- FAIL" /tmp/gotest.log | head -120 \
+              | sed 's/^/::error::/' | sed -E 's/::error::.{400,}/::error::&/' || true
+            echo "::endgroup::"
+            exit 1
+          fi
+          tail -5 /tmp/gotest.log
+
+      - name: Go vet
+        run: go vet ./internal/androidmode/... ./cmd/...
+
+      - name: Build libteldrive.so (android/arm64)
+        run: bash ./scripts/build_teldrive_android.sh build/native/libteldrive.so
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libteldrive-so
+          path: build/native/libteldrive.so
+          if-no-files-found: error
+
+  android:
+    name: Android build, tests, R8, APK verification
+    runs-on: ubuntu-latest
+    needs: go-engine
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Download libteldrive.so
+        uses: actions/download-artifact@v7
+        with:
+          name: libteldrive-so
+          path: android/app/src/main/jniLibs/arm64-v8a
+
+      - name: Restore aria2 build cache
+        id: aria2-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            build/aria2-arm64
+            android/app/src/main/jniLibs/arm64-v8a/libaria2c.so
+          key: aria2-arm64-v2-${{ hashFiles('scripts/build_aria2_arm64.sh') }}
+
+      # Native aria2 is vendored from source; while it is being stabilised the
+      # failure is reported as a warning so the Kotlin/test/APK pipeline keeps
+      # validating. Release packaging re-checks the binary in verify_apk.sh.
+      - name: Build libaria2c.so (arm64-v8a)
+        id: aria2
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          if ! bash ./scripts/build_aria2_arm64.sh 2>&1 | tee /tmp/aria2-build.log; then
+            # One annotation carries the whole tail: GitHub keeps only the first
+            # ten annotations per step, so individual lines would be lost.
+            {
+              echo "--- key errors ---"
+              grep -n -iE "cmake error|error:|fatal|not found|no such file|failed|undefined reference|configure: |OpenSSL:|SSL:|pkg-config|expat:|zlib:" /tmp/aria2-build.log | head -25 || true
+              echo "--- last 30 lines ---"
+              tail -30 /tmp/aria2-build.log
+            } | cut -c1-400 | awk '{printf "%s%%0A", $0}' > /tmp/aria2-escaped.txt
+            echo "::error title=libaria2c.so build failed::$(cat /tmp/aria2-escaped.txt)"
+            exit 0
+          fi
+
+      - name: Record native lib availability
+        id: nativelibs
+        run: |
+          lib="android/app/src/main/jniLibs/arm64-v8a/libaria2c.so"
+          if [ -s "$lib" ]; then
+            echo "aria2=present" >> "$GITHUB_OUTPUT"
+            echo "aria2 native library present ($(stat -c%s "$lib") bytes)"
+          else
+            echo "aria2=missing" >> "$GITHUB_OUTPUT"
+            echo "::warning::libaria2c.so missing — debug APK builds without the bundled aria2 daemon"
+          fi
+
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-jars-${{ hashFiles('android/gradle/libs.versions.toml', 'android/app/src/test/resources/robolectric.properties') }}
+
+      - name: Build FFmpeg Media3 decoder (mavenLocal)
+        uses: ./.github/actions/build-ffmpeg-decoder
+
+      - name: Static security & hygiene greps (Layer 4)
+        run: |
+          set -euo pipefail
+          echo "-- zero WebView"
+          ! grep -rn --include='*.kt' --include='*.java' -E 'android\.webkit\.WebView|WebViewClient|WebChromeClient' android/app/src || (echo "WebView reference found" && exit 1)
+          echo "-- zero GlobalScope"
+          ! grep -rn --include='*.kt' 'GlobalScope' android/app/src || (echo "GlobalScope found" && exit 1)
+          echo "-- zero destructive SQL in up migrations (Neon data protection)"
+          bash ./scripts/check_no_destructive_sql.sh db/migrations
+          echo "-- zero obvious secrets"
+          ! grep -rn --include='*.kt' --include='*.go' -E 'api_hash\s*=\s*"[0-9a-f]{32}"|BEGIN [A-Z ]*PRIVATE KEY' android/app/src internal || (echo "secret found" && exit 1)
+          echo "hygiene checks passed"
+
+      - name: Android unit + Robolectric + Compose tests (Layers 2-3)
+        run: |
+          set -uo pipefail
+          if ! bash ../scripts/gradle_retry.sh /tmp/unit-tests.log :app:testDebugUnitTest; then
+            echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/unit-tests.log | head -80 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=unit failures::${escaped}"
+            echo "::endgroup::"
+            exit 1
+          fi
+        working-directory: android
+
+      - name: Lint debug (Layer 4)
+        run: |
+          set -uo pipefail
+          if ! bash ../scripts/gradle_retry.sh /tmp/lint.log :app:lintDebug; then
+            echo "::group::Lint debug (Layer 4) failures"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/lint.log | head -80 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/lint.log)"; fi
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=lint failures::${escaped}"
+            echo "::endgroup::"
+            exit 1
+          fi
+        working-directory: android
+
+      - name: Assemble debug APK (Layer 5)
+        run: |
+          set -uo pipefail
+          if ! bash ../scripts/gradle_retry.sh /tmp/asm-dbg.log :app:assembleDebug -PwithFfmpegDecoder; then
+            echo "::group::Assemble debug APK (Layer 5) failures"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/asm-dbg.log | head -80 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-dbg.log)"; fi
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=asm failures::${escaped}"
+            echo "::endgroup::"
+            exit 1
+          fi
+        working-directory: android
+
+      - name: Assemble release APK (R8 minification)
+        run: |
+          set -uo pipefail
+          if ! bash ../scripts/gradle_retry.sh /tmp/asm-rel.log :app:assembleRelease -PwithFfmpegDecoder; then
+            echo "::group::Assemble release APK (R8 minification) failures"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/asm-rel.log | head -80 || true)"
+            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-rel.log)"; fi
+            # GitHub caps annotations at 10 per step, so fold everything into one.
+            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=asm failures::${escaped}"
+            echo "::endgroup::"
+            exit 1
+          fi
+        working-directory: android
+
+      - name: Locate APKs
+        id: apks
+        run: |
+          set -euo pipefail
+          DEBUG_APK="$(find android/app/build/outputs/apk/debug -name '*.apk' | head -1)"
+          RELEASE_APK="$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)"
+          echo "debug=$DEBUG_APK" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE_APK" >> "$GITHUB_OUTPUT"
+          ls -la android/app/build/outputs/apk/debug android/app/build/outputs/apk/release
+
+      - name: Verify APK contents (aapt2 + readelf + unzip)
+        run: |
+          set -euo pipefail
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)"
+          export PATH="$(dirname "$AAPT"):$PATH"
+          if [ "${{ steps.nativelibs.outputs.aria2 }}" = "present" ]; then
+            bash ./scripts/verify_apk.sh "${{ steps.apks.outputs.debug }}"
+            bash ./scripts/verify_apk.sh "${{ steps.apks.outputs.release }}"
+          else
+            echo "::warning::verifying APKs without the aria2 daemon (native build unavailable)"
+            ARIA2_OPTIONAL=1 bash ./scripts/verify_apk.sh "${{ steps.apks.outputs.debug }}"
+            ARIA2_OPTIONAL=1 bash ./scripts/verify_apk.sh "${{ steps.apks.outputs.release }}"
+          fi
+          echo "== debug listing =="
+          unzip -l "${{ steps.apks.outputs.debug }}" | grep -E "lib/|classes" || true
+          echo "== release listing =="
+          unzip -l "${{ steps.apks.outputs.release }}" | grep -E "lib/|classes" || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Teldrive-Native-arm64-v8a-debug
+          path: ${{ steps.apks.outputs.debug }}
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Teldrive-Native-arm64-v8a-release
+          path: ${{ steps.apks.outputs.release }}
+          if-no-files-found: error
