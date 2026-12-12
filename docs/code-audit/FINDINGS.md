@@ -45,7 +45,7 @@ C-1 dipertahankan · C-2, D-1, D-2, D-3 terbuka.
 
 | ID | Lokasi | Temuan | Analisis | Keputusan |
 |---|---|---|---|---|
-| C-1 | `.github/workflows/android-arm64.yml` | potongan "fold log ke satu annotation" diulang 5–6× | memenuhi aturan tiga (≥3 salinan, berubah karena alasan sama) | pindahkan ke `scripts/ci/annotate_failure.sh` |
+| C-1 ✅ | `.github/workflows/android-arm64.yml` | potongan "fold log ke satu annotation" diulang 4× (varian Gradle) | memenuhi aturan tiga | diekstrak ke `scripts/ci/annotate_failure.sh` (varian Go tetap, format annotation-nya berbeda per-baris) |
 | C-2 | `data/local/Entities.kt:34` ↔ `data/config/WorkspaceModels.kt:19` | 8+ baris field identik | ini **batas yang disengaja**: entity menyimpan blob tersegel, model domain menyimpan plaintext; menggabungkannya akan mencampur boundary keamanan | **tidak diubah** (dijelaskan di DECISIONS_NEEDED C-1) |
 | C-3 ✅ | `SecretsVault.sealUrl/openUrl` | dua metode hanya meneruskan ke `sealSecret/openSecret`; rujukan hanya di deklarasinya + fake test | **dihapus** (interface, impl, fake) — 10 baris, nol perilaku berubah | — |
 
@@ -54,7 +54,7 @@ C-1 dipertahankan · C-2, D-1, D-2, D-3 terbuka.
 | ID | Lokasi | Temuan | Bukti | Tindakan |
 |---|---|---|---|---|
 | D-1 ✅ | `.github/workflows/*.yml` | semua `uses:` memakai tag (`@v7`), bukan SHA penuh | 17 pemakaian di 3 workflow | **dipin ke commit SHA** + komentar versi (`# v7`); SHA diverifikasi lewat `git ls-remote refs/tags/vX^{}` dan API commit | tag tidak bisa digeser diam-diam |
-| D-2 | `.github/workflows/android-arm64.yml` | langkah-langkah Gradle berulang identik (retry → grep → fold annotation) | pembacaan file | disatukan dengan C-1 |
+| D-2 ✅ | `.github/workflows/android-arm64.yml` | 4 blok pelaporan kegagalan Gradle identik (grep → fold → satu annotation) | 4 salinan, 10 baris masing-masing | dipindah ke `scripts/ci/annotate_failure.sh`; workflow −40 baris, keluaran annotation identik (diuji dengan log palsu) | satu sumber kebenaran |
 | D-3 | tidak ada | `detekt`/`ktlint`/`staticcheck`/`govulncheck` belum dipasang | `command -v` di sandbox & isi workflow | usulan pagar tambahan → DECISIONS_NEEDED D-3 |
 | D-4 | `docs/teldrive-native.md` | klaim "multi-account workspaces … login native" benar di kode, tetapi **tidak dapat dicapai** dari UI (B-2) | bukti B-2 | perbaiki kode (B-2), bukan menghapus dokumen |
 

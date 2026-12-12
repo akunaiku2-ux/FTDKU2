@@ -146,13 +146,7 @@ jobs:
         run: |
           set -uo pipefail
           if ! bash ../scripts/gradle_retry.sh /tmp/unit-tests.log :app:testDebugUnitTest; then
-            echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/unit-tests.log | head -80 || true)"
-            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
-            # GitHub caps annotations at 10 per step, so fold everything into one.
-            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
-            echo "::error title=unit failures::${escaped}"
-            echo "::endgroup::"
+            bash ../scripts/ci/annotate_failure.sh /tmp/unit-tests.log "unit"
             exit 1
           fi
         working-directory: android
@@ -161,13 +155,7 @@ jobs:
         run: |
           set -uo pipefail
           if ! bash ../scripts/gradle_retry.sh /tmp/lint.log :app:lintDebug; then
-            echo "::group::Lint debug (Layer 4) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/lint.log | head -80 || true)"
-            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/lint.log)"; fi
-            # GitHub caps annotations at 10 per step, so fold everything into one.
-            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
-            echo "::error title=lint failures::${escaped}"
-            echo "::endgroup::"
+            bash ../scripts/ci/annotate_failure.sh /tmp/lint.log "lint"
             exit 1
           fi
         working-directory: android
@@ -176,13 +164,7 @@ jobs:
         run: |
           set -uo pipefail
           if ! bash ../scripts/gradle_retry.sh /tmp/asm-dbg.log :app:assembleDebug -PwithFfmpegDecoder; then
-            echo "::group::Assemble debug APK (Layer 5) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/asm-dbg.log | head -80 || true)"
-            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-dbg.log)"; fi
-            # GitHub caps annotations at 10 per step, so fold everything into one.
-            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
-            echo "::error title=asm failures::${escaped}"
-            echo "::endgroup::"
+            bash ../scripts/ci/annotate_failure.sh /tmp/asm-dbg.log "asm"
             exit 1
           fi
         working-directory: android
@@ -191,13 +173,7 @@ jobs:
         run: |
           set -uo pipefail
           if ! bash ../scripts/gradle_retry.sh /tmp/asm-rel.log :app:assembleRelease -PwithFfmpegDecoder; then
-            echo "::group::Assemble release APK (R8 minification) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/asm-rel.log | head -80 || true)"
-            if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-rel.log)"; fi
-            # GitHub caps annotations at 10 per step, so fold everything into one.
-            escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
-            echo "::error title=asm failures::${escaped}"
-            echo "::endgroup::"
+            bash ../scripts/ci/annotate_failure.sh /tmp/asm-rel.log "asm"
             exit 1
           fi
         working-directory: android
