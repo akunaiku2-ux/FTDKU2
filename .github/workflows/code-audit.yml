@@ -1,0 +1,52 @@
+name: Code audit ratchet
+
+# Gerbang perampingan: memastikan kode mati, duplikasi dan sinyal kebersihan
+# tidak bertambah. Tidak membangun apa pun, jadi jalannya cepat (~10 detik).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: code-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ratchet:
+    name: Audit scanner + ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Scan owned code (metrics + findings)
+        run: python3 scripts/audit/audit_scan.py --json /tmp/audit-report.json
+
+      - name: Ratchet against committed baseline
+        run: |
+          set +e
+          out=$(python3 scripts/audit/audit_scan.py --ratchet scripts/audit/baseline.json 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          if [ "$rc" -eq 1 ]; then
+            echo "::error title=Audit ratchet gagal::$(printf '%s' "$out" | grep 'RATCHET FAIL' | paste -sd '; ' -)"
+          fi
+          exit "$rc"
+
+      - name: Publish report as artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: audit-report
+          path: /tmp/audit-report.json
+          if-no-files-found: warn

@@ -1,0 +1,76 @@
+{
+  "scope": {
+    "owned_prefixes": [
+      "android/app/src/",
+      "internal/androidmode/",
+      "internal/app/android_routes",
+      "internal/app/android_botcheck",
+      "cmd/teldrive/android.go",
+      "scripts/",
+      ".github/workflows/",
+      ".github/actions/",
+      ".agents/",
+      "docs/code-audit/",
+      "docs/teldrive-native.md"
+    ],
+    "owned_files": [
+      "AGENTS.md",
+      "README.md",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "excluded": [
+      "internal/db/sqlcgen/",
+      "internal/api/gen/",
+      "ui/",
+      "typespec/",
+      "docs/bun.lock",
+      "android/app/schemas/"
+    ]
+  },
+  "metrics": {
+    "files": 96,
+    "code_lines": 8775,
+    "comment_lines": 684,
+    "functions": 347,
+    "max_function_lines": 108,
+    "max_function_where": "android/app/src/main/java/com/custom/teldrive/nativeapp/ui/files/FilesScreen.kt:51",
+    "complexity_max": 15,
+    "complexity_where": "android/app/src/main/java/com/custom/teldrive/nativeapp/data/aria2/TorrentMetadataParser.kt:46",
+    "todo": 0,
+    "debug_logs": 0,
+    "commented_code_blocks": 0,
+    "unused_imports": 0,
+    "unused_private_members": 0,
+    "duplicate_blocks": 2,
+    "duplicate_lines": 16,
+    "by_extension": {
+      ".go": 20,
+      ".kt": 55,
+      ".py": 1,
+      ".sh": 7,
+      ".xml": 9,
+      ".yml": 4
+    }
+  },
+  "finding_counts": {
+    "duplicate-block": 2
+  },
+  "findings": [
+    {
+      "category": "duplicate-block",
+      "path": "android/app/src/main/java/com/custom/teldrive/nativeapp/data/local/Entities.kt",
+      "line": 34,
+      "detail": "8-line block also at android/app/src/main/java/com/custom/teldrive/nativeapp/data/config/WorkspaceModels.kt:18",
+      "confidence": "B",
+      "evidence": "normalized line window appears twice"
+    },
+    {
+      "category": "duplicate-block",
+      "path": "android/app/src/main/java/com/custom/teldrive/nativeapp/data/local/Entities.kt",
+      "line": 35,
+      "detail": "8-line block also at android/app/src/main/java/com/custom/teldrive/nativeapp/data/config/WorkspaceModels.kt:19",
+      "confidence": "B",
+      "evidence": "normalized line window appears twice"
+    }
+  ]
+}
