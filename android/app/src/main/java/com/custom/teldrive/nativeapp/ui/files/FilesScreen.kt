@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.custom.teldrive.nativeapp.data.net.FileEntry
+import com.custom.teldrive.nativeapp.ui.viewer.FileViewerHost
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -53,6 +56,9 @@ fun FilesScreen(viewModel: FilesViewModel = koinViewModel()) {
     val files = viewModel.files.collectAsLazyPagingItems()
     var speedDialOpen by remember { mutableStateOf(false) }
     var actionSheetFor by remember { mutableStateOf<FileEntry?>(null) }
+    var viewerFor by remember { mutableStateOf<FileEntry?>(null) }
+    var newFolderOpen by remember { mutableStateOf(false) }
+    var downloadUrlOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -69,6 +75,16 @@ fun FilesScreen(viewModel: FilesViewModel = koinViewModel()) {
             placeholder = { Text("Search in Drive") },
             singleLine = true
         )
+        state.message?.let { text ->
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag("files_message"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = viewModel::consumeMessage) { Text("OK") }
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -84,6 +100,24 @@ fun FilesScreen(viewModel: FilesViewModel = koinViewModel()) {
                         if (state.gridMode) Icons.Filled.ViewList else Icons.Filled.ViewModule,
                         contentDescription = "Toggle view"
                     )
+                }
+            }
+        }
+
+        if (state.selection.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().testTag("selection_bar"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${state.selection.size} selected", style = MaterialTheme.typography.bodyMedium)
+                Row {
+                    TextButton(onClick = { viewModel.deleteSelection() }, modifier = Modifier.testTag("selection_delete")) {
+                        Text("Delete")
+                    }
+                    TextButton(onClick = viewModel::clearSelection, modifier = Modifier.testTag("selection_clear")) {
+                        Text("Clear")
+                    }
                 }
             }
         }
@@ -136,9 +170,18 @@ fun FilesScreen(viewModel: FilesViewModel = koinViewModel()) {
     if (speedDialOpen) {
         SpeedDialSheet(
             onDismiss = { speedDialOpen = false },
-            onUpload = { speedDialOpen = false },
-            onNewFolder = { speedDialOpen = false },
-            onDownloadUrl = { speedDialOpen = false }
+            onUpload = {
+                speedDialOpen = false
+                viewModel.showMessage("Upload from this device is not wired yet — use New Folder or Download URL, or add files from the web UI.")
+            },
+            onNewFolder = {
+                speedDialOpen = false
+                newFolderOpen = true
+            },
+            onDownloadUrl = {
+                speedDialOpen = false
+                downloadUrlOpen = true
+            }
         )
     }
 
@@ -148,13 +191,84 @@ fun FilesScreen(viewModel: FilesViewModel = koinViewModel()) {
             onDismiss = { actionSheetFor = null },
             onAction = { action ->
                 when (action) {
-                    "delete" -> viewModel.deleteSelection()
-                    else -> viewModel.openWith(entry)
+                    "delete" -> viewModel.deleteEntry(entry)
+                    "preview" -> if (viewModel.openWith(entry)) {
+                        viewerFor = entry
+                    } else {
+                        viewModel.showMessage("\"${entry.name}\" has no built-in viewer yet.")
+                    }
+                    else -> viewModel.showMessage("\"$action\" is not wired to the engine yet.")
                 }
                 actionSheetFor = null
             }
         )
     }
+
+    if (newFolderOpen) {
+        InputDialog(
+            title = "New Folder",
+            label = "Folder name",
+            confirmLabel = "Create",
+            onDismiss = { newFolderOpen = false },
+            onConfirm = { name -> viewModel.createFolder(name) }
+        )
+    }
+
+    if (downloadUrlOpen) {
+        InputDialog(
+            title = "Download URL / Magnet",
+            label = "https://… or magnet:?xt=…",
+            confirmLabel = "Add to Transfers",
+            onDismiss = { downloadUrlOpen = false },
+            onConfirm = { url -> viewModel.addDownloadUrl(url) }
+        )
+    }
+
+    viewerFor?.let { entry ->
+        FileViewerHost(
+            entry = entry,
+            streamUrl = viewModel.streamSource(entry),
+            fetchFile = { dir -> viewModel.fetchFile(dir, entry) },
+            fetchText = { viewModel.fetchText(entry) },
+            onClose = { viewerFor = null }
+        )
+    }
+}
+
+/** One-field dialog shared by "New Folder" and "Download URL". */
+@Composable
+fun InputDialog(
+    title: String,
+    label: String,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var value by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                placeholder = { Text(label) },
+                singleLine = true,
+                modifier = Modifier.testTag("input_field")
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm(value)
+                    onDismiss()
+                },
+                enabled = value.isNotBlank(),
+                modifier = Modifier.testTag("input_confirm")
+            ) { Text(confirmLabel) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable

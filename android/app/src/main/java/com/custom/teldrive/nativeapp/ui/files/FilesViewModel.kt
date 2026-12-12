@@ -10,14 +10,18 @@ import androidx.paging.PagingState
 import androidx.paging.cachedIn
 import com.custom.teldrive.nativeapp.data.net.FileEntry
 import com.custom.teldrive.nativeapp.data.net.TeldriveApi
+import com.custom.teldrive.nativeapp.data.net.ViewerKind
+import com.custom.teldrive.nativeapp.data.net.ViewerRouting
 import com.custom.teldrive.nativeapp.service.Aria2Runtime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Paging 3 source over the engine's cursor pagination (`nextCursor`) so
@@ -64,7 +68,8 @@ class FilesViewModel(
         val sort: String = "name",
         val order: String = "asc",
         val selection: Set<String> = emptySet(),
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
+        val message: String? = null
     )
 
     private val _ui = MutableStateFlow(FilesUiState())
@@ -73,17 +78,32 @@ class FilesViewModel(
     private val parentId = MutableStateFlow<String?>(null)
     private val search = MutableStateFlow<String?>(null)
 
-    val files: Flow<PagingData<FileEntry>> = parentId.flatMapLatest { parent ->
-        Pager(
-            config = PagingConfig(pageSize = 100, enablePlaceholders = false, prefetchDistance = 20),
-            pagingSourceFactory = {
-                FilePagingSource(
-                    api = apiFactory(),
-                    parentId = parent,
-                    search = search.value
-                )
+    private val refreshTick = MutableStateFlow(0)
+
+    val files: Flow<PagingData<FileEntry>> =
+        combine(parentId, search, refreshTick) { parent, query, _ -> parent to query }
+            .flatMapLatest { (parent, query) ->
+                Pager(
+                    config = PagingConfig(pageSize = 100, enablePlaceholders = false, prefetchDistance = 20),
+                    pagingSourceFactory = {
+                        FilePagingSource(api = apiFactory(), parentId = parent, search = query)
+                    }
+                ).flow.cachedIn(viewModelScope)
             }
-        ).flow.cachedIn(viewModelScope)
+
+    /** Re-read the current folder after a mutation (create/delete). */
+    private fun refresh() {
+        refreshTick.value = refreshTick.value + 1
+    }
+
+    private fun notify(text: String) {
+        _ui.value = _ui.value.copy(message = text)
+    }
+
+    fun showMessage(text: String) = notify(text)
+
+    fun consumeMessage() {
+        if (_ui.value.message != null) _ui.value = _ui.value.copy(message = null)
     }
 
     fun openFolder(entry: FileEntry) {
@@ -108,7 +128,6 @@ class FilesViewModel(
     fun updateSearch(value: String) {
         _ui.value = _ui.value.copy(search = value)
         search.value = value.ifBlank { null }
-        parentId.value = parentId.value
     }
 
     fun toggleView() {
@@ -132,20 +151,82 @@ class FilesViewModel(
     }
 
 
-    fun openWith(entry: FileEntry) {
+    /**
+     * Prepares playback for an entry and keeps the engine awake. The composable
+     * picks the viewer from [ViewerRouting.kindOf] and uses [streamSource] for
+     * media or [fetchFile]/[fetchText] for local rendering.
+     */
+    fun openWith(entry: FileEntry): Boolean {
+        if (ViewerRouting.kindOf(entry) == ViewerKind.UNSUPPORTED) return false
         Aria2Runtime.notifyActivity()
-        // Deep-link to viewers is handled by navigation; record activity so the
-        // engine does not idle-shutdown mid-playback.
+        return true
     }
 
+    /** URL + Authorization header for Media3 (it does not share this client). */
+    fun streamSource(entry: FileEntry): Pair<String, String?> =
+        apiFactory().contentUrl(entry.id, entry.name) to apiFactory().bearerHeader()
+
+    suspend fun fetchFile(cacheDir: File, entry: FileEntry): File = apiFactory().downloadContent(
+        entry,
+        File(cacheDir, "viewer-${entry.id}.${ViewerRouting.extension(entry.name)}")
+    )
+
+    suspend fun fetchText(entry: FileEntry): String = apiFactory().textContent(entry)
+
+    /** Trash exactly the tapped entry — never the whole multi-select set. */
+    fun deleteEntry(entry: FileEntry) {
+        viewModelScope.launch {
+            runCatching { apiFactory().trash(entry.id) }
+                .onSuccess { notify("Moved \"${entry.name}\" to trash") }
+                .onFailure { notify("Delete failed: ${it.message ?: "unknown error"}") }
+            refresh()
+        }
+    }
+
+    fun createFolder(name: String) {
+        val clean = name.trim()
+        if (clean.isBlank()) return
+        viewModelScope.launch {
+            runCatching { apiFactory().createFolder(clean, parentId.value) }
+                .onSuccess { notify("Folder \"$clean\" created") }
+                .onFailure { notify("Create folder failed: ${it.message ?: "unknown error"}") }
+            refresh()
+        }
+    }
+
+    /** Hands a URL/magnet/torrent to the embedded aria2 engine. */
+    fun addDownloadUrl(url: String) {
+        val clean = url.trim()
+        if (clean.isBlank()) return
+        val client = Aria2Runtime.client
+        if (client == null) {
+            notify("Download engine is not running yet — open Transfers and retry")
+            return
+        }
+        viewModelScope.launch {
+            runCatching { client.addUri(listOf(clean)) }
+                .onSuccess { notify("Queued in Transfers") }
+                .onFailure { notify("Could not queue download: ${it.message ?: "unknown error"}") }
+        }
+    }
+
+    /** Bulk delete for the multi-select bar. Per-entry deletes use [deleteEntry]. */
     fun deleteSelection(onDone: (String) -> Unit = {}) {
         val ids = _ui.value.selection
+        if (ids.isEmpty()) return
         viewModelScope.launch {
             ids.forEach { id ->
                 runCatching { apiFactory().trash(id) }
             }
             _ui.value = _ui.value.copy(selection = emptySet())
-            onDone("Moved ${ids.size} item(s) to trash")
+            val text = "Moved ${ids.size} item(s) to trash"
+            notify(text)
+            onDone(text)
+            refresh()
         }
+    }
+
+    fun clearSelection() {
+        _ui.value = _ui.value.copy(selection = emptySet())
     }
 }
