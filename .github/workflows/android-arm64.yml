@@ -145,11 +145,7 @@ jobs:
       - name: Android unit + Robolectric + Compose tests (Layers 2-3)
         run: |
           set -uo pipefail
-          run_tests() { bash ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee /tmp/unit-tests.log; }
-          if ! run_tests; then
-            echo "::warning::unit tests failed, retrying once (guards against transient Robolectric artifact downloads)"
-            sleep 10
-            if run_tests; then echo "retry passed"; else
+          if ! bash ../scripts/gradle_retry.sh /tmp/unit-tests.log :app:testDebugUnitTest; then
             echo "::group::Android unit + Robolectric + Compose tests (Layers 2-3) failures"
             hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/unit-tests.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/unit-tests.log)"; fi
@@ -158,15 +154,15 @@ jobs:
             echo "::error title=unit failures::${escaped}"
             echo "::endgroup::"
             exit 1
-            fi
           fi
         working-directory: android
+
       - name: Lint debug (Layer 4)
         run: |
           set -uo pipefail
-          if ! bash ./gradlew :app:lintDebug --stacktrace 2>&1 | tee /tmp/lint.log; then
+          if ! bash ../scripts/gradle_retry.sh /tmp/lint.log :app:lintDebug; then
             echo "::group::Lint debug (Layer 4) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/lint.log | head -80 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/lint.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/lint.log)"; fi
             # GitHub caps annotations at 10 per step, so fold everything into one.
             escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
@@ -175,12 +171,13 @@ jobs:
             exit 1
           fi
         working-directory: android
+
       - name: Assemble debug APK (Layer 5)
         run: |
           set -uo pipefail
-          if ! bash ./gradlew :app:assembleDebug -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-dbg.log; then
+          if ! bash ../scripts/gradle_retry.sh /tmp/asm-dbg.log :app:assembleDebug -PwithFfmpegDecoder; then
             echo "::group::Assemble debug APK (Layer 5) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/asm-dbg.log | head -80 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/asm-dbg.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-dbg.log)"; fi
             # GitHub caps annotations at 10 per step, so fold everything into one.
             escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
@@ -189,12 +186,13 @@ jobs:
             exit 1
           fi
         working-directory: android
+
       - name: Assemble release APK (R8 minification)
         run: |
           set -uo pipefail
-          if ! bash ./gradlew :app:assembleRelease -PwithFfmpegDecoder --stacktrace 2>&1 | tee /tmp/asm-rel.log; then
+          if ! bash ../scripts/gradle_retry.sh /tmp/asm-rel.log :app:assembleRelease -PwithFfmpegDecoder; then
             echo "::group::Assemble release APK (R8 minification) failures"
-            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|^FAILED|Caused by:" /tmp/asm-rel.log | head -80 || true)"
+            hits="$(grep -nE "^(e: |error: )|Unresolved reference|Type mismatch|FAILED|Caused by:|\\.kt:[0-9]+|Exception" /tmp/asm-rel.log | head -80 || true)"
             if [ -z "$hits" ]; then hits="$(tail -40 /tmp/asm-rel.log)"; fi
             # GitHub caps annotations at 10 per step, so fold everything into one.
             escaped="$(printf '%s\n' "$hits" | cut -c1-500 | awk '{printf "%s%%0A", $0}')"
@@ -203,6 +201,7 @@ jobs:
             exit 1
           fi
         working-directory: android
+
       - name: Locate APKs
         id: apks
         run: |
