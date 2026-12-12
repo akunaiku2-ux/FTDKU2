@@ -2,7 +2,6 @@ package com.custom.teldrive.nativeapp.ui
 
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.custom.teldrive.nativeapp.ui.auth.LoginScreen
 import com.custom.teldrive.nativeapp.ui.files.FilesScreen
 import com.custom.teldrive.nativeapp.ui.gallery.GalleryScreen
 import com.custom.teldrive.nativeapp.ui.home.HomeScreen
@@ -187,11 +185,6 @@ object Spacing {
     val small = androidx.compose.ui.unit.Dp(8f)
     val medium = androidx.compose.ui.unit.Dp(12f)
     val large = androidx.compose.ui.unit.Dp(16f)
-}
-
-@Composable
-fun ShowLogin() {
-    LoginScreen()
 }
 
 fun promptBiometric(activity: FragmentActivity, onUnlocked: () -> Unit) {

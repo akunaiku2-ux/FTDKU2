@@ -131,9 +131,6 @@ class FilesViewModel(
         )
     }
 
-    fun clearSelection() {
-        _ui.value = _ui.value.copy(selection = emptySet())
-    }
 
     fun openWith(entry: FileEntry) {
         Aria2Runtime.notifyActivity()

@@ -53,8 +53,6 @@ val SurfaceContainerDark = Color(0xFF1A2121)
 val SurfaceContainerHighDark = Color(0xFF242B2B)
 
 // Semantic
-val TransferGreen = Color(0xFF2E7D32)
-val TransferAmber = Color(0xFFF9A825)
 val StatusReady = Color(0xFF2E7D32)
 val StatusError = Color(0xFFBA1A1A)
 val StatusCooldown = Color(0xFFF9A825)

@@ -63,8 +63,6 @@ class WorkspaceRepository(
 
     suspend fun delete(profileId: String) = dao.delete(profileId)
 
-    private suspend fun updateLastUsed(profileId: String) = dao.touch(profileId)
-
     private fun unseal(entity: WorkspaceProfileEntity): WorkspaceProfile =
         WorkspaceProfile.fromEntity(entity) { sealed -> vault.openSecretOrEmpty(sealed) }
 }

@@ -63,14 +63,8 @@ interface BotDao {
     @Query("SELECT * FROM bots WHERE profileId = :profileId ORDER BY position")
     fun observeForProfile(profileId: String): Flow<List<BotEntity>>
 
-    @Query("SELECT * FROM bots WHERE profileId = :profileId ORDER BY position")
-    suspend fun listForProfile(profileId: String): List<BotEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(bot: BotEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertAll(bots: List<BotEntity>)
 
     @Query("DELETE FROM bots WHERE botId = :botId")
     suspend fun delete(botId: String)
