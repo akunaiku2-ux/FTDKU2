@@ -83,9 +83,6 @@ class SessionHolder {
 
     fun baseUrl(): String = url
 
-    fun updateBaseUrl(newUrl: String) {
-        url = newUrl
-    }
 
     suspend fun accessToken(): String? = token
 

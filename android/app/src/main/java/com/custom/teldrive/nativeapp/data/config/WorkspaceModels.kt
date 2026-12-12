@@ -2,7 +2,6 @@ package com.custom.teldrive.nativeapp.data.config
 
 import com.custom.teldrive.nativeapp.data.local.AuthState
 import com.custom.teldrive.nativeapp.data.local.WorkspaceProfileEntity
-import java.util.UUID
 
 /**
  * Domain model of a multi-account workspace. `secrets` is only populated right
@@ -50,7 +49,6 @@ data class WorkspaceProfile(
     )
 
     companion object {
-        fun newId(): String = "wp-" + UUID.randomUUID().toString().substring(0, 12)
 
         fun fromEntity(entity: WorkspaceProfileEntity, unseal: (String) -> String): WorkspaceProfile =
             WorkspaceProfile(

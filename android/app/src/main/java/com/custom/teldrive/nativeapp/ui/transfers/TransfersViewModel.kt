@@ -33,8 +33,7 @@ class TransfersViewModel(
     data class TransfersUiState(
         val filter: Filter = Filter.ALL,
         val rows: List<TransferRow> = emptyList(),
-        val totalSpeed: String = "0 B/s",
-        val refreshing: Boolean = false
+        val totalSpeed: String = "0 B/s"
     )
 
     private val _ui = MutableStateFlow(TransfersUiState())
