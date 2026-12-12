@@ -36,6 +36,7 @@ import com.custom.teldrive.nativeapp.ui.home.HomeScreen
 import com.custom.teldrive.nativeapp.ui.settings.SettingsScreen
 import com.custom.teldrive.nativeapp.ui.settings.SettingsViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import com.custom.teldrive.nativeapp.ui.theme.TeldriveTheme
 import com.custom.teldrive.nativeapp.ui.transfers.TransfersScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
