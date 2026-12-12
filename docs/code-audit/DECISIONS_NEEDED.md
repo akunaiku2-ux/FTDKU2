@@ -28,6 +28,12 @@ merupakan bagian dari mandat produk awal* (fitur yang memang diminta untuk berfu
   butuh persetujuan.
 - **Pertanyaan**: bolehkah saya menghapus dua metode pass-through ini?
 
+## B-1..B-6. Fitur yang belum tersambung — **sebagian sudah dikerjakan atas mandat produk awal**
+
+> Status: B-1 (viewer), B-4 (folder/URL), B-5 (hapus per-entri), B-3 (biometrik) **sudah dikerjakan** di PR #5
+> dan #6 karena jelas bagian dari mandat produk. Yang masih terbuka: **B-2 (onboarding/login)**, **B-4 unggah**,
+> **B-6 sisa metode API**. Bila Anda ingin salah satunya dibatalkan, sebutkan nomornya — revert per PR tersedia.
+
 ## B-1..B-6. Fitur yang belum tersambung (B-1 viewer, B-2 login, B-3 biometric, B-4 SpeedDial, B-5 hapus salah sasaran, B-6 API klien tanpa pemanggil)
 
 - **Konteks**: lihat `FINDINGS.md` bagian B. Ringkasnya: tombol Preview tidak membuka apa pun, layar login tidak
@@ -48,6 +54,20 @@ merupakan bagian dari mandat produk awal* (fitur yang memang diminta untuk berfu
 - **Konsekuensi**: (1) menambah permukaan kode & tes baru, perlu uji end-to-end ke Neon; (2)/(3) fitur unggah dari
   aplikasi tetap tidak ada.
 - **Pertanyaan**: lanjut dengan (1) di putaran berikutnya?
+
+## B-2. Onboarding: tidak ada jalan membuat workspace dari UI (terbuka)
+
+- **Konteks**: `LoginScreen`/`LoginViewModel` sudah lengkap (telepon → OTP → 2FA → QR), tetapi
+  `LoginViewModel.begin(profile)` harus dipanggil dengan `WorkspaceProfile` yang berisi `neonDatabaseUrl`, `apiId`,
+  `apiHash`, `jwtSecret`, `encryptionKey`. Tidak ada satu pun UI yang membuat objek itu, jadi layar login tidak
+  pernah tampil dan aplikasi tidak bisa dipakai pada instalasi baru.
+- **Pilihan**: (1) form onboarding minimal (label, Neon URL, API ID, API hash) dengan `jwtSecret`/`encryptionKey`
+  dibangkitkan acak dan disegel, lalu lanjut ke login (**rekomendasi**, ±150 baris + tes), (2) impor dari berkas
+  `config.toml` yang sudah ada di repo (`data/config/ConfigToml.kt`), (3) keduanya.
+- **Konsekuensi**: perubahan perilaku besar (alur pertama kali buka aplikasi), menyentuh kripto (pembangkitan
+  rahasia) dan engine start → butuh persetujuan eksplisit sebelum digabung.
+- **Pertanyaan**: pilih (1)/(2)/(3)? Bila (1), apakah `jwtSecret`/`encryptionKey` dibangkitkan aplikasi atau
+  diminta dari pengguna?
 
 ## D-1. Pin semua GitHub Action ke SHA penuh
 

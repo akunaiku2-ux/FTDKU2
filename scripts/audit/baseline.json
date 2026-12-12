@@ -28,12 +28,12 @@
     ]
   },
   "metrics": {
-    "files": 96,
-    "code_lines": 8775,
-    "comment_lines": 684,
-    "functions": 347,
-    "max_function_lines": 108,
-    "max_function_where": "android/app/src/main/java/com/custom/teldrive/nativeapp/ui/files/FilesScreen.kt:51",
+    "files": 100,
+    "code_lines": 9334,
+    "comment_lines": 733,
+    "functions": 371,
+    "max_function_lines": 183,
+    "max_function_where": "android/app/src/main/java/com/custom/teldrive/nativeapp/ui/files/FilesScreen.kt:54",
     "complexity_max": 15,
     "complexity_where": "android/app/src/main/java/com/custom/teldrive/nativeapp/data/aria2/TorrentMetadataParser.kt:46",
     "todo": 0,
@@ -45,7 +45,7 @@
     "duplicate_lines": 16,
     "by_extension": {
       ".go": 20,
-      ".kt": 55,
+      ".kt": 59,
       ".py": 1,
       ".sh": 7,
       ".xml": 9,
