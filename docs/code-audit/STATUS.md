@@ -10,7 +10,7 @@ Baca file ini lebih dulu, lalu `FINDINGS.md`, `DECISIONS_NEEDED.md`, `METRICS.md
 | B. Baseline | Baseline hijau run [48908158268](https://github.com/akunaiku2-ux/FTDKU2/actions/runs/48908158268) @ `effa0c1`; metrik diukur (`METRICS.md`) | ✅ selesai |
 | C. Deteksi | `scripts/audit/audit_scan.py` (stdlib) + `pygount`/`lizard`/`jscpd`; hasil di `FINDINGS.md` | ✅ selesai |
 | D. Triase | `FINDINGS.md` (A/B/C/D) + `DECISIONS_NEEDED.md` | ✅ selesai |
-| E. Eksekusi | PR tema: dokumentasi, perampingan mekanis, pagar ratchet, penyambungan fitur, perbaikan biometrik | ✅ selesai (PR #2–#6) |
+| E. Eksekusi | 9 PR tema: dokumentasi, perampingan mekanis, pagar ratchet, fitur disambungkan, biometrik, kripto, pin SHA, dedupe CI | ✅ selesai (PR #2–#10) |
 | F. Verifikasi & pagar | `code-audit.yml` + baseline ratchet + `PANDUAN.md` + laporan akhir | ✅ selesai |
 
 ## Parameter yang berlaku
@@ -28,7 +28,11 @@ Baca file ini lebih dulu, lalu `FINDINGS.md`, `DECISIONS_NEEDED.md`, `METRICS.md
 | 3 | pagar ratchet + aturan Kode Ramping | **merged** PR #4 → `a7d6d31` |
 | 4 | viewer, folder baru, unduh URL, hapus per-entri (B-1, B-4, B-5) | **merged** PR #5 → `d4ffab1` |
 | 5 | biometrik nyata (B-3) | **merged** PR #6 → `1853049` |
-| 6 | laporan akhir + pembaruan dokumen | sedang dibuka |
+| 6 | laporan akhir + pembaruan dokumen | **merged** PR #7 → `dd6236b` |
+| 7 | hapus pass-through kripto (C-2/C-3) | **merged** PR #8 → `c7485a5` |
+| 8 | pin Action ke SHA (D-1) | **merged** PR #9 → `093c540` |
+| 9 | satukan pelaporan kegagalan Gradle (C-1/D-2) | **merged** PR #10 → `0df3682` |
+| 10 | sinkronisasi dokumen akhir | sedang dibuka |
 
 ## Catatan lingkungan
 

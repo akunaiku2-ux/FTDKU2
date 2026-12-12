@@ -29,12 +29,12 @@ sehingga bisa diulang. Kolom "sesudah" diisi ulang setiap tema PR digabung.
 
 `python3 scripts/audit/audit_scan.py --json report.json` @ `effa0c1`
 
-| Metrik | Sebelum (`effa0c1`) | Sesudah (`1853049`) | Catatan |
+| Metrik | Sebelum (`effa0c1`) | Sesudah (`0df3682`) | Catatan |
 |---|---|---|---|
-| Berkas dalam lingkup | 95 | 100 | +scanner, +`ViewerRouting`, +`FileViewerHost`, +3 berkas tes |
-| Baris kode | 8.771 | 9.334 | naik **karena fitur mati disambungkan** (lihat LAPORAN §3), bukan kode tak terpakai |
-| Baris komentar | 682 | 733 | komentar penjelas pada fitur baru + dokumen Kode Ramping |
-| Fungsi (Kotlin `fun` + Go `func`) | 351 | 371 | idem |
+| Berkas dalam lingkup | 95 | 101 | +scanner, +`annotate_failure.sh`, +`ViewerRouting`, +`FileViewerHost`, +3 berkas tes |
+| Baris kode | 8.771 | 9.320 | naik **karena fitur mati disambungkan** (LAPORAN §3); di sisi lain −40 baris workflow, −10 baris kripto, −29 baris kode mati |
+| Baris komentar | 682 | 738 | komentar penjelas pada fitur baru + dokumen Kode Ramping |
+| Fungsi (Kotlin `fun` + Go `func`) | 351 | 369 | idem |
 | Fungsi terpanjang | 108 baris — `ui/files/FilesScreen.kt` | 108 baris — `ui/files/FilesScreen.kt` | tidak bertambah walau ada UI baru |
 | Kompleksitas tertinggi (heuristik) | 15 — `data/aria2/TorrentMetadataParser.kt:46` | 15 — idem | tidak bertambah |
 | TODO/FIXME | 0 | **0** | ratchet |
@@ -53,6 +53,9 @@ sehingga bisa diulang. Kolom "sesudah" diisi ulang setiap tema PR digabung.
 | 3 — pagar ratchet | `5f69392` | +workflow 46 baris, +baseline JSON, +PANDUAN 60 baris |
 | 4 — fitur disambungkan (B-1/B-4/B-5) | `224e751` | +353/−21 di 4 berkas, +145 baris berkas baru, +11 tes |
 | 5 — biometrik nyata (B-3) | `9e1a708` | +77/−3 di `MainActivity.kt`, +4 tes |
+| 6 — sisa kripto (C-2/C-3) | `63e43fd` | −10 baris (`SecretBox`/`SecretsVault`/fake) |
+| 7 — pin Action ke SHA (D-1) | `e72ab5d` | 17 `uses:` di 3 workflow → commit SHA + komentar versi |
+| 8 — satukan pelaporan CI (C-1/D-2) | `d89ec7e` | `android-arm64.yml` 259 → 219 baris (−40), +24 baris skrip |
 
 ## 3. Duplikasi (jscpd, seluruh repo)
 

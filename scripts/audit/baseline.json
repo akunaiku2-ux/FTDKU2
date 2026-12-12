@@ -28,10 +28,10 @@
     ]
   },
   "metrics": {
-    "files": 100,
-    "code_lines": 9334,
-    "comment_lines": 733,
-    "functions": 371,
+    "files": 101,
+    "code_lines": 9320,
+    "comment_lines": 738,
+    "functions": 369,
     "max_function_lines": 183,
     "max_function_where": "android/app/src/main/java/com/custom/teldrive/nativeapp/ui/files/FilesScreen.kt:54",
     "complexity_max": 15,
@@ -47,7 +47,7 @@
       ".go": 20,
       ".kt": 59,
       ".py": 1,
-      ".sh": 7,
+      ".sh": 8,
       ".xml": 9,
       ".yml": 4
     }

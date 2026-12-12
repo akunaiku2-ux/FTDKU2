@@ -12,14 +12,14 @@ migrasi DB dilaporkan tanpa diubah.
 
 Hasil terukur pada kode milik proyek (lingkup 95–99 berkas):
 
-| Metrik | Sebelum (`effa0c1`) | Sesudah | Alat |
+| Metrik | Sebelum (`effa0c1`) | Sesudah (`0df3682`) | Alat |
 |---|---|---|---|
 | Impor tak terpakai | 8 | **0** | `audit_scan.py` |
 | Anggota privat mati | 1 | **0** | idem |
 | Alias dependensi mati | 4 | **0** | idem |
 | TODO/FIXME, log debug, kode terkomentar | 0 / 0 / 0 | 0 / 0 / 0 | idem |
-| Fungsi (Kotlin+Go dalam lingkup) | 351 | 371† | idem |
-| Baris kode dalam lingkup | 8.771 | 9.301† | idem |
+| Fungsi (Kotlin+Go dalam lingkup) | 351 | 369† | idem |
+| Baris kode dalam lingkup | 8.771 | 9.320† | idem |
 | Duplikasi repo (jscpd) | 2,71 % (150 klon) | tidak berubah; 123 klon ada di kode **generated** | jscpd 4.3.0 |
 | Kompleksitas tertinggi | CCN 15 | CCN 15 (tidak bertambah) | lizard 1.26.1 / scanner |
 
@@ -53,6 +53,10 @@ ulang riwayat git, tidak menyentuh upstream/generated/kripto/migrasi, tidak mena
 | PR #4 | Pagar ratchet + aturan Kode Ramping | merge `a7d6d31` | run `48933071825` (hijau) |
 | PR #5 | Viewer, folder baru, unduh URL, hapus per-entri | merge `d4ffab1` | run `48935170045` (hijau) |
 | PR #6 | Biometrik yang benar-benar memverifikasi | merge `1853049` | run `48936162938` (hijau) |
+| PR #7 | Laporan akhir + metrik sesudah | merge `dd6236b` | run `48936966349` (hijau) |
+| PR #8 | Hapus pass-through kripto `sealUrl/openUrl` (C-2/C-3) | merge `c7485a5` | run `48939804758` (hijau) |
+| PR #9 | Pin semua Action ke commit SHA (D-1) | merge `093c540` | run `48940406166` (hijau) + aria2 |
+| PR #10 | Satukan pelaporan kegagalan Gradle (C-1/D-2) | merge `0df3682` | run `48941117665` (hijau) |
 
 Setiap PR melewati tiga cek wajib: `Go tests + libteldrive.so`, `Android build, tests, R8, APK verification`,
 dan (mulai PR #4) `Audit scanner + ratchet`. PR yang gagal di tengah jalan **tidak** digabung; riwayat lengkap
@@ -80,8 +84,9 @@ kegagalan dan perbaikannya ada di komentar commit (mis. `d1cd8f3`, `7e84d0b`, `c
 | B-6 | Metode API tanpa pemanggil (share, bot sinkron, statistik kategori) | **terbuka** (permukaan API, bukan sampah) | `DECISIONS_NEEDED.md` |
 | C-1 | Entity ↔ model domain kembar | **dipertahankan** (batas keamanan) | `DECISIONS_NEEDED.md` C-1 |
 | C-2 | `SecretBox.sealUrl/openUrl` pass-through | **terbuka** (area kripto, butuh izin) | `DECISIONS_NEEDED.md` C-2 |
-| D-1 | Action GitHub dipin ke tag, bukan SHA | **terbuka** | `DECISIONS_NEEDED.md` D-1 |
-| D-2 | Langkah CI Gradle berulang | **sebagian** — pagar audit baru berdiri sendiri; DRY shell CI menunggu D-1 | — |
+| D-1 | Action GitHub dipin ke tag, bukan SHA | **selesai** (PR #9) — 17 `uses:` → commit SHA + komentar versi | `git ls-remote refs/tags/vX^{}` + `gh api commits` |
+| D-2 | Blok pelaporan kegagalan Gradle berulang 4× | **selesai** (PR #10) — `scripts/ci/annotate_failure.sh`, workflow −40 baris | keluaran annotation identik, diuji dengan log palsu |
+| C-2/C-3 | `SecretBox.sealUrl/openUrl` pass-through | **selesai** (PR #8) — −10 baris | `grep` 0 rujukan |
 
 ## 5. Pagar yang kini otomatis
 
@@ -101,8 +106,8 @@ kegagalan dan perbaikannya ada di komentar commit (mis. `d1cd8f3`, `7e84d0b`, `c
    keamanan (penyimpanan rahasia, validasi, alur engine start). Menunggu persetujuan.
 2. **Unggah berkas dari perangkat (B-4/B-6a)** — butuh endpoint unggah bertahap + SAF picker + uji end-to-end
    ke Neon; belum ada. Tombol Upload kini memberi pesan eksplisit, bukan diam.
-3. **Pin Action ke SHA (D-1)** dan **alat statis tambahan** (`staticcheck`, `govulncheck`, `detekt`) — menunggu
-   keputusan karena menambah waktu CI.
+3. **Alat statis tambahan** (`staticcheck`, `govulncheck`, `detekt`) — belum dipasang; menambah waktu CI dan
+   berpotensi membanjiri temuan upstream, jadi butuh keputusan. (Pin Action ke SHA **sudah** dikerjakan, PR #9.)
 4. **Verifikasi di perangkat** — sandbox ini tidak punya perangkat/emulator bersensor; semua klaim UI berhenti di
    unit/Robolectric/Compose test + build APK. `[BELUM-DIVERIFIKASI]`
 5. **Duplikasi generated** — 123 dari 150 klon jscpd ada di `internal/db/sqlcgen` dan `internal/api/gen`.
