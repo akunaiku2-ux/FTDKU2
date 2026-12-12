@@ -174,3 +174,17 @@ scripts/                 build_teldrive_android.sh, build_aria2_arm64.sh, verify
 
 - API generation intentionally fails if ogen emits an unimplemented-handler fallback or operation counts diverge; implement every generated handler method explicitly.
 - Review generated diffs after `just generate`; generation can touch Go API code, SQL query code, OpenAPI, and the UI schema together.
+
+## Kode Ramping (audit guard)
+
+Ringkas dan dapat diperiksa otomatis — aturan lengkap di `docs/code-audit/PANDUAN.md`.
+
+- Hapus kode mati hanya setelah `grep` membuktikan nol pemakai **dan** simbol itu bukan bagian dari Room,
+  `@Serializable`, DI string, rute, atau `proguard-rules.pro`.
+- Jangan menambah `@Suppress`, `ignore`, `allow`, atau melunakkan tes demi CI hijau (lihat bagian
+  NON-NEGOTIABLE CONSTRAINTS).
+- Batas praktis: fungsi ≤ 80 baris, kompleksitas ≤ 15, blok duplikat ≥ 8 baris maksimal 2 salinan.
+- Gerbang: workflow `Code audit ratchet` menjalankan `python3 scripts/audit/audit_scan.py --ratchet
+  scripts/audit/baseline.json`. Baseline hanya boleh diturunkan; menaikkannya wajib dijelaskan di PR.
+- Jangan mencampur refactor dengan bugfix/fitur, dan jangan menyentuh kode generated/vendored
+  (`internal/db/sqlcgen`, `internal/api/gen`, `ui/`).

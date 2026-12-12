@@ -22,10 +22,11 @@ Baca file ini lebih dulu, lalu `FINDINGS.md`, `DECISIONS_NEEDED.md`, `METRICS.md
 
 | # | Tema | Status |
 |---|---|---|
-| 1 | `docs: audit baseline` (ORIENTATION/METRICS/FINDINGS/DECISIONS/STATUS + `scripts/audit/audit_scan.py`) | sedang dibuka |
-| 2 | `refactor: hapus kode & impor mati (A-1..A-15)` | belum |
+| 1 | `docs: audit baseline` (ORIENTATION/METRICS/FINDINGS/DECISIONS/STATUS + `scripts/audit/audit_scan.py`) | **merged** PR #2 → `ad0d006` |
+| 2 | `refactor: hapus kode & impor mati (A-1..A-15)` | **merged** PR #3 → `4974324` |
 | 3 | `fix: sambungkan viewer, login, biometric, SpeedDial, hapus per-entri (B-1..B-5)` | belum |
-| 4 | `ci: pagar ratchet audit + aturan Kode Ramping` | belum |
+| 3 | `ci: pagar ratchet audit + aturan Kode Ramping` | sedang dibuka |
+| 4 | `fix: sambungkan viewer, login, biometric, SpeedDial, hapus per-entri (B-1..B-5)` | belum |
 
 ## Catatan lingkungan
 

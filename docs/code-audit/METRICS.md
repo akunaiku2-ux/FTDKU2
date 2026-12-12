@@ -45,6 +45,12 @@ sehingga bisa diulang. Kolom "sesudah" diisi ulang setiap tema PR digabung.
 | Blok duplikat (≥8 baris, owned) | 2 (pola field model, lihat FINDINGS C-2) | — |
 | Alias Gradle tak terpakai | 4 | — |
 
+### Riwayat perubahan terukur
+
+| Tema | Commit | Perubahan |
+|---|---|---|
+| 2 — hapus kode mati mekanis (A-1..A-15) | `d9e67c9` | baris kode 8.771 → 8.742; fungsi 351 → 347; impor mati 8 → 0; anggota privat mati 1 → 0; alias katalog 4 → 0 (14 berkas, +1/−39) |
+
 ## 3. Duplikasi (jscpd, seluruh repo)
 
 `npx jscpd@4 --min-lines 8 --min-tokens 60 --format kotlin,go,typescript,tsx,shell .` @ `effa0c1`
