@@ -20,11 +20,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -154,9 +156,40 @@ fun AppShell(
     }
 }
 
-/** Native biometric gate (BiometricPrompt) before any workspace opens. */
+/**
+ * Native biometric gate (BiometricPrompt) before any workspace opens.
+ *
+ * The prompt is raised automatically on first composition; the "Unlock" button
+ * retries it after a cancel. "Use without lock" stays available because the
+ * lock is an opt-in setting, but it no longer pretends to authenticate.
+ */
 @Composable
 fun BiometricGate(onUnlocked: () -> Unit, onSkip: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context.findFragmentActivity()
+    // Some devices/emulators throw from the biometric service; treat that as
+    // "unavailable" instead of crashing the gate.
+    val canAuthenticate = remember {
+        runCatching {
+            BiometricManager.from(context)
+                .canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                ) == BiometricManager.BIOMETRIC_SUCCESS
+        }.getOrDefault(false)
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    var prompted by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!prompted) {
+            prompted = true
+            if (canAuthenticate && activity != null) {
+                promptBiometric(activity, onUnlocked) { error = it }
+            }
+        }
+    }
+
     Surface(modifier = Modifier.fillMaxSize().testTag("biometric_gate")) {
         androidx.compose.foundation.layout.Column(
             modifier = Modifier
@@ -167,7 +200,20 @@ fun BiometricGate(onUnlocked: () -> Unit, onSkip: () -> Unit) {
         ) {
             Text("Teldrive is locked", style = MaterialTheme.typography.headlineMedium)
             CircularProgressIndicator(modifier = Modifier.padding(MaterialTheme.spacing.medium))
-            Button(onClick = onUnlocked, modifier = Modifier.testTag("biometric_unlock")) {
+            error?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("biometric_error"))
+            }
+            Button(
+                onClick = {
+                    if (canAuthenticate && activity != null) {
+                        error = null
+                        promptBiometric(activity, onUnlocked) { error = it }
+                    } else {
+                        error = "Biometric unlock is not available on this device."
+                    }
+                },
+                modifier = Modifier.testTag("biometric_unlock")
+            ) {
                 Text("Unlock")
             }
             Button(onClick = onSkip, modifier = Modifier.testTag("biometric_skip")) {
@@ -187,7 +233,21 @@ object Spacing {
     val large = androidx.compose.ui.unit.Dp(16f)
 }
 
-fun promptBiometric(activity: FragmentActivity, onUnlocked: () -> Unit) {
+/** Human-readable reason for a BiometricPrompt error, unit-tested. */
+fun biometricErrorMessage(errorCode: Int): String = when (errorCode) {
+    BiometricPrompt.ERROR_HW_NOT_PRESENT -> "This device has no biometric sensor."
+    BiometricPrompt.ERROR_HW_UNAVAILABLE -> "Biometric sensor is busy — try again."
+    BiometricPrompt.ERROR_NO_BIOMETRICS -> "No fingerprint or face is enrolled in system settings."
+    BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> "Too many attempts — use your device PIN to unlock."
+    BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON -> "Authentication cancelled."
+    else -> "Authentication failed (code $errorCode)."
+}
+
+fun promptBiometric(
+    activity: FragmentActivity,
+    onUnlocked: () -> Unit,
+    onError: (String) -> Unit = {}
+) {
     val executor = ContextCompat.getMainExecutor(activity)
     val prompt = BiometricPrompt(
         activity,
@@ -195,6 +255,10 @@ fun promptBiometric(activity: FragmentActivity, onUnlocked: () -> Unit) {
         object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 onUnlocked()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                onError(biometricErrorMessage(errorCode))
             }
         }
     )
@@ -207,4 +271,14 @@ fun promptBiometric(activity: FragmentActivity, onUnlocked: () -> Unit) {
         )
         .build()
     prompt.authenticate(info)
+}
+
+/** Compose may hand us a ContextWrapper, so unwrap until a FragmentActivity appears. */
+private fun android.content.Context.findFragmentActivity(): FragmentActivity? {
+    var current: android.content.Context? = this
+    while (current != null) {
+        if (current is FragmentActivity) return current
+        current = (current as? android.content.ContextWrapper)?.baseContext
+    }
+    return null
 }
