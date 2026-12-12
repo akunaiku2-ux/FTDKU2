@@ -14,6 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -147,6 +148,43 @@ class TeldriveApi(
         fileName?.takeIf { it.isNotBlank() }?.let { builder.addPathSegment(it) }
         return builder.build().toString()
     }
+
+    /** `Authorization` header the player needs; Media3 bypasses this client. */
+    fun bearerHeader(): String? = currentToken()?.let { "Bearer $it" }
+
+    /**
+     * Streams the entry's bytes to [dest] and returns it. Used by the image,
+     * PDF and zip viewers, which need a local file rather than an HTTP stream.
+     */
+    suspend fun downloadContent(entry: FileEntry, dest: File): File = withContext(Dispatchers.IO) {
+        val request = authorized(Request.Builder().url(contentUrl(entry.id, entry.name))).build()
+        execute(request).use { response ->
+            if (!response.isSuccessful) throw httpError(response)
+            val body = response.body ?: throw TeldriveApiException(response.code, "empty content body")
+            dest.outputStream().use { out -> body.byteStream().copyTo(out) }
+        }
+        dest
+    }
+
+    /** Reads a text entry (bounded by [maxBytes]) for the text viewer. */
+    suspend fun textContent(entry: FileEntry, maxBytes: Int = 2 * 1024 * 1024): String =
+        withContext(Dispatchers.IO) {
+            val request = authorized(Request.Builder().url(contentUrl(entry.id, entry.name))).build()
+            execute(request).use { response ->
+                if (!response.isSuccessful) throw httpError(response)
+                val body = response.body ?: throw TeldriveApiException(response.code, "empty content body")
+                body.byteStream().use { input ->
+                    val buffer = ByteArray(maxBytes)
+                    var read = 0
+                    while (read < maxBytes) {
+                        val n = input.read(buffer, read, maxBytes - read)
+                        if (n <= 0) break
+                        read += n
+                    }
+                    String(buffer, 0, read, Charsets.UTF_8)
+                }
+            }
+        }
 
     // ---- Shares ----
 
